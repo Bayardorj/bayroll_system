@@ -1,0 +1,63 @@
+import { Form, Input, Button, Card, message } from 'antd';
+import { UserOutlined, LockOutlined } from '@ant-design/icons';
+import { Link, useNavigate } from 'react-router-dom';
+import api from '../api';
+import { useState } from 'react';
+
+export default function Login(){
+    const [form] = Form.useForm();
+    const navigate = useNavigate();
+    const [loading, setLoading] = useState(false);
+
+    const handleLogin = async (values) => {
+        setLoading(true);
+        try {
+            const res = await api.post('/auth/login', values);
+            localStorage.setItem('token', res.data.token);
+            localStorage.setItem('role', res.data.role);
+            localStorage.setItem('username', res.data.username);
+            message.success(`Welcome, ${res.data.username}`);
+            navigate('/employees');
+        } catch (err) {
+            message.error(err.response?.data?.error || 'Login failed');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div style={{
+            minHeight: '100vh', display: 'flex',
+            alignItems: 'center', justifyContent: 'center',
+            background: '#f0f2f5'
+        }}>
+          <Card style={{ width: 380, borderRadius: 12 }}
+            title={
+                <div style={{ textAlign: 'center', fontSize: 20, fontWeight: 700 }}>
+                    Payroll System
+                </div>
+            }>
+            <Form form={form} layout="vertical" onFinish={handleLogin}>
+                <Form.Item name="username" label="Username"
+                  rules={[{ required: true, message: 'Enter username' }]}>
+                  <Input prefix={<UserOutlined />} placeholder="Username" size="large"/>
+                </Form.Item>
+                <Form.Item name="password" label="Password"
+                  rules={[{ required: true, message: 'Enter password' }]}>
+                  <Input.Password prefix={<LockOutlined />}
+                    placeholder="Password" size="large"/>
+                </Form.Item>
+                <Form.Item>
+                  <Button type="primary" htmlType="submit"
+                    loading={loading} block size="large">
+                    Login
+                  </Button>
+                  <div style={{ textAlign: 'center', marginTop: 12 }}>
+                    <Link to="/register">Create an account</Link>
+                  </div>
+                </Form.Item>
+            </Form>
+          </Card>
+        </div>
+    );
+}
