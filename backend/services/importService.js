@@ -3,6 +3,8 @@ const { Op, fn, col, literal } = require('sequelize');
 const dayjs = require('dayjs');
 const utc = require('dayjs/plugin/utc');
 dayjs.extend(utc);
+const isoWeek = require('dayjs/plugin/isoWeek');
+dayjs.extend(isoWeek);
 const { TimeLog, WorkSession, Employee, WorkSchedule, SalaryRule} = require('../models');
 
 
@@ -37,6 +39,7 @@ function parseExcel(buffer) {
 function classifyRow(row){
     // Detect group header rows like "sk, 1 kov"
     if(!row.from && !row.to) return 'header';
+    if(!row.from) return 'flagged';
     const hours = parseFloat(row.total) || 0;
     if(hours === 0) return 'zero_duration';
     if(hours > 24) return 'long_shift';
@@ -87,8 +90,7 @@ function calcNightHours(checkIn, checkOut, nightStart, nightEnd) {
   const start_night = timeToMs(nightStart);
   const end_night = timeToMs(nightEnd);
 
-  // window crossing midnight from 22:00 to 06:00
-  // window inside one day such as from 01:00 to 05:00
+  // window crossing midnight from the defined range
   let windows;
   if (start_night === end_night) windows = [];
   else if (start_night > end_night) windows = [[0, end_night], [start_night, day_ms]];
@@ -137,10 +139,10 @@ async function applyWeeklyGate(employeeIDs, dateFrom, dateTo){
 
     // Group sessions by ISO week
     const weekMap = {};
-    for(const s of sessions){
-      const weekKey = dayjs(s.work_date).format('YYYY-[W]WW');
+    for(const session of sessions){
+      const weekKey = dayjs.utc(session.work_date).startOf('isoWeek').format('YYYY-MM-DD');
       if(!weekMap[weekKey]) weekMap[weekKey] = [];
-      weekMap[weekKey].push(s);
+      weekMap[weekKey].push(session);
     }
 
     /* For each week, it will check, if accumulated
@@ -151,16 +153,12 @@ async function applyWeeklyGate(employeeIDs, dateFrom, dateTo){
     let accumulatedRegular = 0;
 
     for(const session of weekSessions) {
-      const sessionRegular = parseFloat(sessions.regular_hours);
+      // regular + already reclassified hours, so running the gate twice gives the same result
+      const sessionRegular = (parseFloat(session.regular_hours) || 0) + (parseFloat(session.weekly_ot_hours) || 0);
 
       if(accumulatedRegular >= weeklyLimit) {
-        // when weekly limit hit, all regular hours of next sessions become weekly overtime
-        await session.update({
-          weekly_ot_hours: sessionRegular,
-          regular_hours: 0
-        });
+        await session.update({ weekly_ot_hours: parseFloat(sessionRegular.toFixed(4)), regular_hours: 0 });
       } else if(accumulatedRegular + sessionRegular > weeklyLimit){
-        // This session cross the weekly limit partially
         const remainingRegular = weeklyLimit - accumulatedRegular;
         const weeklyOT = sessionRegular - remainingRegular;
         await session.update({
@@ -169,8 +167,7 @@ async function applyWeeklyGate(employeeIDs, dateFrom, dateTo){
         });
         accumulatedRegular = weeklyLimit;
       } else {
-        // reset weekly_ot_hours to 0
-        await session.update({ weekly_ot_hours: 0});
+        await session.update({ weekly_ot_hours: 0, regular_hours: parseFloat(sessionRegular.toFixed(4)) });
         accumulatedRegular += sessionRegular;
       }
     }
@@ -307,7 +304,7 @@ async function processSegments(timeLog, existingSessions = []) {
       (dayjs.utc(seg.checkOut).diff(dayjs.utc(seg.checkIn), 'millisecond') / 3_600_000).toFixed(4)
     );
 
-    const nightHours            = calcNightHours(seg.checkIn, seg.checkOut);
+    const nightHours            = calcNightHours(seg.checkIn, seg.checkOut, rule.night_start, rule.night_end);
     const { regular, overtime } = applyDailyGate(segHours, rule.daily_limit_hour);
 
     const sessionData = {
@@ -335,7 +332,6 @@ async function processSegments(timeLog, existingSessions = []) {
   }
 
   // If previous log had more sessions than new log, remove extra sessions
-  // This is the exceptional case ( there was 2 sessions, now only 1)
   if (existingSessions.length > segments.length) {
     const extraSessions = existingSessions.slice(segments.length);
     for (const extra of extraSessions) {
@@ -344,9 +340,10 @@ async function processSegments(timeLog, existingSessions = []) {
   }
 
   // it applies weekly gate for this employee after reprocessing
-  const workDate = dayjs.utc(checkIn).format('YYYY-MM-DD');
-  await applyWeeklyGate([employee.employeeID], workDate, workDate);
+  const weekFrom = dayjs.utc(segments[0].date).startOf('isoWeek').format('YYYY-MM-DD');
+  const weekTo   = dayjs.utc(segments[segments.length - 1].date).endOf('isoWeek').format('YYYY-MM-DD');
+  await applyWeeklyGate([employee.employeeID], weekFrom, weekTo);
 
   return sessionCount;
 } 
-module.exports = { processImport, processSegments };
+module.exports = { processImport, processSegments, excelSerialToDate, parseExcel, classifyRow, splitAtMidnight, timeToMs, calcNightHours, applyDailyGate, applyWeeklyGate };
