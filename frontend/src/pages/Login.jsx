@@ -17,7 +17,7 @@ export default function Login(){
             localStorage.setItem('role', res.data.role);
             localStorage.setItem('username', res.data.username);
             message.success(`Welcome, ${res.data.username}`);
-            navigate('/employees');
+            navigate('/dashboard');
         } catch (err) {
             message.error(err.response?.data?.error || 'Login failed');
         } finally {
@@ -47,6 +47,9 @@ export default function Login(){
                   <Input.Password prefix={<LockOutlined />}
                     placeholder="Password" size="large"/>
                 </Form.Item>
+                <div style={{ textAlign: 'right', marginBottom: 16 }}>
+                  <Link to="/forgot-password">Forgot password?</Link>
+                </div>
                 <Form.Item>
                   <Button type="primary" htmlType="submit"
                     loading={loading} block size="large">

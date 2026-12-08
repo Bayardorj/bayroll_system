@@ -19,9 +19,11 @@
     "dotenv": "^17.4.2",
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.5",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.1.1",
     "mysql2": "^3.22.3",
+    "nodemailer": "^10.6.3",
     "sequelize": "^6.37.8",
     "xlsx": "^0.18.5"
   },
@@ -30,9 +32,11 @@
     "nodemon": "^3.1.14"
   },
   "jest": {
-    "testEnvironment": "node", 
-    "globalSetup": "./tests/setup/globalSetup.js", 
-    "testMatch": ["**/tests/unit/**/*.test.js"],
+    "testEnvironment": "node",
+    "globalSetup": "./tests/setup/globalSetup.js",
+    "testMatch": [
+      "**/tests/unit/**/*.test.js"
+    ],
     "collectCoverage": true
   }
 }

@@ -9,7 +9,7 @@ const AuditLog = require('./AuditLog');
 const ImportLog = require('./ImportLog');
 const ViewTemplate = require('./ViewTemplate');
 const UserLastTemplate = require('./UserLastTemplate');
-
+const PasswordResetToken = require('./PasswordResetToken');
 // Associations
 // ScheduleType to SalaryRule
 ScheduleType.hasMany(SalaryRule, { foreignKey: 'scheduleTypeID' });
@@ -40,4 +40,4 @@ WorkSession.belongsTo(WorkSchedule, { foreignKey: 'scheduleID' });
 // A template belongs to the user who created it 
 ViewTemplate.belongsTo(User, { foreignKey: 'ownerID' });
 
-module.exports = { ScheduleType, SalaryRule, WorkSchedule, Employee, TimeLog, WorkSession, User, AuditLog, ImportLog, ViewTemplate, UserLastTemplate };
+module.exports = { ScheduleType, SalaryRule, WorkSchedule, Employee, TimeLog, WorkSession, User, AuditLog, ImportLog, ViewTemplate, UserLastTemplate, PasswordResetToken };

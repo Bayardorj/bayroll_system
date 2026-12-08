@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Form, Input, Button, Card, Select, message } from 'antd';
-import { UserOutlined, LockOutlined } from '@ant-design/icons';
+import { UserOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { passwordRules, confirmRule, password_hint } from '../utils/passwordPolicy';
 import api from '../api';
 
 export default function Register(){
@@ -12,14 +13,11 @@ export default function Register(){
     const [loading, setLoading] = useState(false);
 
     const handleRegister = async (values) => {
-        if(values.password !== values.confirmPassword){
-            message.error('Passwords do not match');
-            return;
-        }
         setLoading(true);
         try {
             await api.post('/auth/register', {
                 username: values.username,
+                email: values.email,
                 password: values.password,
                 role: values.role
             });
@@ -40,49 +38,48 @@ export default function Register(){
 
     return (
         <div style={{
-            minHeight: '100vh', display: 'flex',
-            alignItems: 'center', justifyContent: 'center',
-            background: '#f0f2f5'
+            minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f2f5'
         }}>
             <Card style={{ width: 420, borderRadius: 12 }}
               title={
                 <div style={{ textAlign: 'center', fontSize: 20, fontWeight: 700 }}>
                     {isAdmin ? 'Register New User' : 'Create Account'}
-                </div>
-              }>
+                </div>}>
               <Form form={form} layout="vertical" onFinish={handleRegister}>
-
                 <Form.Item name="username" label="Username"
-                  rules={[{ required: true, message: 'Enter username' }]}>
+                  rules={[{ required: true, message: 'Enter username' },
+                          { pattern: /^[A-Za-z0-9._-]{3,50}$/,
+                            message: '3-50 characters: letters, digits,  dot, underscore, hyphen' }]}>
                   <Input prefix={<UserOutlined />} placeholder="Username" size="large" /> 
                 </Form.Item>
-                <Form.Item name="password" label="Password"
-                  rules={[
-                    { required: true, message: 'Enter password' },
-                    { min: 6, message: 'Password must be at least 6 characters' }
-                  ]}>
-                  <Input.Password prefix={<LockOutlined />}
-                    placeholder="Password" size="large"/>
+
+                <Form.Item name="email" label="Email"
+                  rules={[{ required: true, message: 'Enter an email' },
+                          { type: 'email', message: 'Enter a valid email' }]}>
+                  <Input prefix={<MailOutlined />} placeholder="Email" size="large" />
                 </Form.Item>
 
-                <Form.Item name="confirmPassword" label="Confirm Password"
-                  rules={[{ required: true, message: 'Confirm your password' }]}>
-                  <Input.Password prefix={<LockOutlined />} />
+                <Form.Item name="password" label="Password" rules={passwordRules} extra={password_hint}>
+                  <Input.Password prefix={<LockOutlined />} placeholder="Password" size="large"/>
+                </Form.Item>
+
+                <Form.Item name="confirmPassword" label="Confirm Password" dependencies={['password']}
+                  rules={[{ required: true, message: 'Confirm your password' }, confirmRule('password')]}>
+                  <Input.Password prefix={<LockOutlined />} placeholder="Confirm password" size="large" />
                 </Form.Item>
 
                 {/* Role selection, it will only visible to admin*/}
                 {isAdmin && (
                     <Form.Item name="role" label="Role" initialValue="user">
-                      <Select options={[
+                      <Select size="large" options={[
                         { value: 'admin', label: 'Admin - full access' },
                         { value: 'user', label: 'Normal User - read only' }
-                      ]} size="large" />
+                      ]} />
                     </Form.Item>
                 )}
 
                 <Form.Item>
-                    <Button type="primary" htmlType="submit"
-                      loading={loading} block size="large">
+                    <Button type="primary" htmlType="submit" loading={loading} block size="large">
                       Register
                     </Button>
                 </Form.Item>

@@ -10,11 +10,14 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+const public_auth_paths = [ '/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password' ];
+
 // If token expires, redirect to login
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const isPublicAuthRequest = public_auth_paths.includes(error.config?.url);
+    if (error.response?.status === 401 && !isPublicAuthRequest) {
       localStorage.clear();
       window.location.href = '/login';
     }

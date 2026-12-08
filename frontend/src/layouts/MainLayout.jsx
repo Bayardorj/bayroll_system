@@ -18,12 +18,13 @@ export default function MainLayout() {
     { key: '/dashboard', icon: <DashboardOutlined />, label: 'Dashboard' },
     { key: '/employees', icon: <TeamOutlined />, label: 'Employees' },
     { key: '/schedule-types', icon: <CalendarOutlined />, label: 'Schedule Types' },
-    { key: '/salary-rules',   icon: <DollarOutlined />,   label: 'Salary Rules' },
+    { key: '/salary-rules', icon: <DollarOutlined />, label: 'Salary Rules' },
     { key: '/work-schedules', icon: <ScheduleOutlined />, label: 'Work Schedules' },
-    { key: '/import',         icon: <ImportOutlined />,   label: 'Import Data' },
-    { key: '/time-logs',      icon: <FileTextOutlined />,  label: 'Time Logs' },
-    { key: '/work-sessions',  icon: <TableOutlined />,     label: 'Work Sessions' },
-    { key: '/payroll',        icon: <CalculatorOutlined />,label: 'Payroll' },
+    { key: '/import', icon: <ImportOutlined />, label: 'Import Data' },
+    { key: '/time-logs', icon: <FileTextOutlined />, label: 'Time Logs' },
+    { key: '/work-sessions', icon: <TableOutlined />, label: 'Work Sessions' },
+    { key: '/payroll', icon: <CalculatorOutlined />,label: 'Payroll' },
+    { key: '/account', icon: <UserOutlined/>, label: 'My Account'},
     // register user (admin only)
     ...(isAdmin ? [
       { key: '/register-user', icon: <UserOutlined />, label: 'Register User'},

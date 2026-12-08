@@ -13,6 +13,9 @@ import Payroll from './pages/Payroll';
 import Register from './pages/Register';
 import AuditLogs from './pages/AuditLogs';
 import Dashboard from './pages/Dashboard';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import Account from './pages/Account';
 
 // Guard: redirect to login if no token
 function PrivateRoute({ children }) {
@@ -30,6 +33,8 @@ function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/" element={
             <PrivateRoute><MainLayout /></PrivateRoute>
           }>
@@ -45,6 +50,7 @@ function App() {
             <Route path="payroll" element={<Payroll />} />
             <Route path="register-user" element={<Register />} />
             <Route path="audit-logs" element={<AuditLogs />} />
+            <Route path="account" element={<Account />} />
           </Route>
         </Routes>
       </BrowserRouter>
