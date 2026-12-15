@@ -16,17 +16,17 @@ const { Title, Text } = Typography;
 
 // Color palettes 
 const flag_colors = {
-  valid:            '#52c41a',
-  zero_duration:    '#faad14',
-  missing_checkout: '#ff4d4f',
-  long_shift:       '#fa541c',
-  flagged:          '#722ed1'
+  valid:'#52c41a',
+  zero_duration:'#faad14',
+  missing_checkout:'#ff4d4f',
+  long_shift:'#fa541c',
+  flagged:'#722ed1'
 };
 
 const hours_color = {
-  regular:  '#1677ff',
-  overtime: '#faad14',
-  night:    '#722ed1'
+  regular:'#1677ff',
+  overtime:'#faad14',
+  night:'#722ed1'
 };
 
 // Custom donut label 
@@ -43,16 +43,9 @@ function DonutChart({ data, title }) {
       ) : (
         <ResponsiveContainer width="100%" height={260}>
           <PieChart>
-            <Pie
-              data={data}
-              cx="50%"
-              cy="50%"
-              innerRadius={70}
-              outerRadius={110}
-              paddingAngle={2}
-              dataKey="value"
-              label={renderCustomLabel}
-              labelLine={false}
+            <Pie data={data} cx="50%" cy="50%" innerRadius={70}
+              outerRadius={110} paddingAngle={2} dataKey="value"
+              label={renderCustomLabel} labelLine={false}
             >
               {data.map((entry, index) => (
                 <Cell key={index} fill={entry.color} />

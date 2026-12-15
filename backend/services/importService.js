@@ -175,10 +175,73 @@ async function applyWeeklyGate(employeeIDs, dateFrom, dateTo){
   }
 }
 
+// duplicate / overlap detection 
+const minute_ms = 60 * 1000;
+const toMinute = (date) => (date ? Math.round(date.getTime() / minute_ms) * minute_ms : null);
+
+function findConflict(existing, checkIn, checkOut) {
+  const start = toMinute(checkIn);
+  const end   = toMinute(checkOut);
+  const newEnd = end ?? start;
+
+  for (const log of existing) {
+    const logEnd = log.end ?? log.start;
+    if (start === log.start && end === log.end) return 'duplicate';
+    if (start === log.start || (start < logEnd && newEnd > log.start)) return 'overlap';
+  }
+  return null;
+}
+async function loadExistingIntervals(rows) {
+  const candidates = rows.filter(r => r.from);
+  const byReader = new Map();
+  if (candidates.length === 0) return byReader;
+
+  let minStart = Infinity;
+  let maxEnd = -Infinity;
+  for (const r of candidates) {
+    minStart = Math.min(minStart, r.from.getTime());
+    maxEnd   = Math.max(maxEnd, (r.to || r.from).getTime());
+  }
+  // one minute of margin, because comparisons are rounded to the minute
+  const from = new Date(minStart - minute_ms);
+  const to   = new Date(maxEnd + minute_ms);
+
+  const logs = await TimeLog.findAll({
+    attributes: ['readerID', 'check_in', 'check_out'],
+    where: {
+      readerID: { [Op.in]: [...new Set(candidates.map(r => String(r.reader_id)))] },
+      check_in: { [Op.lte]: to },
+      [Op.or]: [{ check_out: { [Op.gte]: from } }, { check_out: null }]
+    },
+    raw: true
+  });
+
+  for (const log of logs) {
+    const list = byReader.get(log.readerID) || [];
+    list.push({ start: toMinute(new Date(log.check_in)), end: toMinute(log.check_out ? new Date(log.check_out) : null) });
+    byReader.set(log.readerID, list);
+  }
+  return byReader;
+}
+
 // importing process
 async function processImport(buffer){
     const rows = parseExcel(buffer);
-    const results = { imported: 0, sessions: 0, skipped: 0, errors: [] };
+    const results = { imported: 0, sessions: 0, skipped: 0, duplicates: 0, overlaps: 0, rejected: [], errors: [] };
+
+    // logs already stored, plus the ones saved earlier in this file
+    const knownLogs = await loadExistingIntervals(rows);
+
+    const reject = (row, reason) => {
+        results.rejected.push({
+            readerID:  String(row.reader_id),
+            check_in:  row.from ? row.from.toISOString() : null,
+            check_out: row.to ? row.to.toISOString() : null,
+            reason
+        });
+        if (reason === 'duplicate') results.duplicates++;
+        if (reason === 'overlap') results.overlaps++;
+    };
 
     // it will track which employees and dates were processed
     const processedEmployeeIDs = new Set();
@@ -196,13 +259,32 @@ async function processImport(buffer){
         const checkOut = row.to ? new Date(row.to) : null;
         const rawHours = parseFloat(row.total) || 0;
 
-        const timeLog  = await TimeLog.create({
-            readerID: String(row.reader_id),
-            check_in: checkIn,
-            check_out: checkOut,
-            raw_hours: rawHours,
-            flag
-        });
+        // a log without check-in cannot be stored or paid
+        if(!checkIn) { reject(row, 'missing_check_in'); continue; }
+
+        // the same shift again, or time that overlaps another log of this reader
+        const readerKey = String(row.reader_id);
+        const intervals = knownLogs.get(readerKey) || [];
+        const conflict  = findConflict(intervals, checkIn, checkOut);
+        if(conflict) { reject(row, conflict); continue; }
+
+        let timeLog;
+        try {
+            timeLog = await TimeLog.create({
+                readerID: readerKey,
+                check_in: checkIn,
+                check_out: checkOut,
+                raw_hours: rawHours,
+                flag
+            });
+        } catch (err) {
+            // catch a duplicate that was saved at the same moment
+            if(err.name === 'SequelizeUniqueConstraintError') { reject(row, 'duplicate'); continue; }
+            throw err;
+        }
+
+        intervals.push({ start: toMinute(checkIn), end: toMinute(checkOut) });
+        knownLogs.set(readerKey, intervals);
 
         results.imported++;
 
@@ -270,8 +352,6 @@ async function processImport(buffer){
       await applyWeeklyGate([...processedEmployeeIDs], minDate, maxDate);
       results.weeklyGateApplied = true;
     }
-
-
     return results;
 }
 
@@ -304,7 +384,7 @@ async function processSegments(timeLog, existingSessions = []) {
       (dayjs.utc(seg.checkOut).diff(dayjs.utc(seg.checkIn), 'millisecond') / 3_600_000).toFixed(4)
     );
 
-    const nightHours            = calcNightHours(seg.checkIn, seg.checkOut, rule.night_start, rule.night_end);
+    const nightHours = calcNightHours(seg.checkIn, seg.checkOut, rule.night_start, rule.night_end);
     const { regular, overtime } = applyDailyGate(segHours, rule.daily_limit_hour);
 
     const sessionData = {
@@ -346,4 +426,4 @@ async function processSegments(timeLog, existingSessions = []) {
 
   return sessionCount;
 } 
-module.exports = { processImport, processSegments, excelSerialToDate, parseExcel, classifyRow, splitAtMidnight, timeToMs, calcNightHours, applyDailyGate, applyWeeklyGate };
+module.exports = { processImport, processSegments, excelSerialToDate, parseExcel, classifyRow, splitAtMidnight, timeToMs, calcNightHours, applyDailyGate, applyWeeklyGate, findConflict };

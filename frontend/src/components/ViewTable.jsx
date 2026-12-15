@@ -14,22 +14,8 @@ dayjs.extend(utc);
 
 // constant variables
 const default_page_size = 20;
-const operator_labels = {
-  eq:       'equals',
-  contains: 'contains',
-  gte:      'at least',
-  lte:      'at most',
-  between:  'between',
-  in:       'is one of'
-};
-
-const flag_colors = {
-  valid:            'green',
-  zero_duration:    'orange',
-  missing_checkout: 'red',
-  long_shift:       'volcano',
-  flagged:          'purple'
-};
+const operator_labels = { eq:'equals', contains:'contains', gte:'at least', lte:'at most', between:'between', in:'is one of' };
+const flag_colors = { valid:'green', zero_duration:'orange', missing_checkout:'red', long_shift:'volcano', flagged:'purple' };
 
 // helper functions 
 const isBlank = (value) => value === null || value === undefined || value === '';
@@ -332,16 +318,16 @@ function ViewTableContent({ source, actionsColumn, fieldInfo, templateData, refe
   // starting view is worked out once, when this component first mounts
   const [initialView] = useState(() => findInitialView(fieldInfo, templateData));
 
-  const [config, setConfig]                         = useState(initialView.config);
-  const [draftFilters, setDraftFilters]             = useState(initialView.config.filters);
-  const [configVersion, setConfigVersion]           = useState(0);
+  const [config, setConfig] = useState(initialView.config);
+  const [draftFilters, setDraftFilters] = useState(initialView.config.filters);
+  const [configVersion, setConfigVersion] = useState(0);
   const [selectedTemplateID, setSelectedTemplateID] = useState(initialView.templateID);
-  const [page, setPage]                             = useState(1);
-  const [pageSize, setPageSize]                     = useState(default_page_size);
-  const [filtersOpen, setFiltersOpen]               = useState(false);
-  const [nameMode, setNameMode]                     = useState(null);   // 'new' | 'rename' | null
-  const [nameInput, setNameInput]                   = useState('');
-  const [shareWithEveryone, setShareWithEveryone]   = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(default_page_size);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [nameMode, setNameMode] = useState(null); 
+  const [nameInput, setNameInput] = useState('');
+  const [shareWithEveryone, setShareWithEveryone] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   const { data: employees } = useQuery({

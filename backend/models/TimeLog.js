@@ -10,6 +10,6 @@ const TimeLog = sequelize.define('TimeLog',{
     flag:          {type: DataTypes.ENUM('valid','zero_duration','missing_checkout','long_shift','flagged'),
                 allowNull: false,  defaultValue: 'valid'},
     imported_at:   {type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW}
-}, { tableName: 'time_logs', timestamps: false });
+}, { tableName: 'time_logs', timestamps: false, indexes: [{ unique: true, name: 'uq_time_logs_reader_checkin', fields: ['readerID', 'check_in'] }] });
 
 module.exports = TimeLog;
