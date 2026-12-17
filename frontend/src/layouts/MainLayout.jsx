@@ -1,9 +1,9 @@
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { Layout, Menu, Button } from 'antd';
 import { TeamOutlined, CalendarOutlined, 
-    DollarOutlined, ScheduleOutlined, ImportOutlined,
-    FileTextOutlined, TableOutlined, LogoutOutlined,
-    CalculatorOutlined, UserOutlined, HistoryOutlined, DashboardOutlined
+    DollarOutlined, ScheduleOutlined, ImportOutlined, FileTextOutlined,
+    TableOutlined, LogoutOutlined, CalculatorOutlined, UserOutlined, 
+    HistoryOutlined, DashboardOutlined, CarryOutOutlined
  } from '@ant-design/icons';
  import { useAuth } from '../hooks/useAuth';
 //import { use } from "react";
@@ -24,6 +24,7 @@ export default function MainLayout() {
     { key: '/time-logs', icon: <FileTextOutlined />, label: 'Time Logs' },
     { key: '/work-sessions', icon: <TableOutlined />, label: 'Work Sessions' },
     { key: '/payroll', icon: <CalculatorOutlined />,label: 'Payroll' },
+    { key: '/calendar', icon: <CarryOutOutlined />, label: 'Calendar' },
     { key: '/account', icon: <UserOutlined/>, label: 'My Account'},
     // register user (admin only)
     ...(isAdmin ? [
@@ -40,12 +41,14 @@ export default function MainLayout() {
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <Sider width={220} theme="dark" style={{ background: '#2b1611' }}>
-        <div style={{
+        <button type="button" onClick={() => navigate('/dashboard')} style={{
+          display: 'block', width: '100%', textAlign: 'left',
+          background: 'transparent', border: 0, cursor: 'pointer',
           color: 'white', fontWeight: 'bold', fontSize: 15,
           padding: '16px', borderBottom: '1px solid #333'
         }}>
           BayRoll System
-        </div>
+        </button>
         <Menu
           theme="dark" mode="inline"
           style={{ background: '#2b1611' }}

@@ -23,6 +23,7 @@ app.use('/api/payroll', require('./routes/payroll'));
 app.use('/api/dashboard', authenticate, require('./routes/dashboard'));
 app.use('/api/views', authenticate, require('./routes/views'));
 app.use('/api/view-templates', authenticate, require('./routes/viewTemplates'));
+app.use('/api/holidays', authenticate, require('./routes/holidays'));
 // routes that only admin can access
 app.use('/api/import', authenticate, adminOnly, require('./routes/import'));
 app.use('/api/audit-logs', authenticate, require('./routes/auditLogs'));

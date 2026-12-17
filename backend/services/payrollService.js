@@ -24,6 +24,9 @@ async function calculatePayroll(employeeID, dateFrom, dateTo){
       : parseFloat(rule.overtime_mult) * parseFloat(employee.pay_rate);
 
     const nightMult = parseFloat(rule.night_mult);
+    const holidayMult = rule.holiday_mult !== null && rule.holiday_mult !== undefined
+      ? parseFloat(rule.holiday_mult)
+      : 1;
     const payRate = parseFloat(employee.pay_rate);
     const baseSalary = parseFloat(employee.baseSalary);
 
@@ -39,12 +42,18 @@ async function calculatePayroll(employeeID, dateFrom, dateTo){
     let totalOvertime = 0;
     let totalWeeklyOT = 0;
     let totalNight = 0;
+    let totalHoliday = 0;
 
     sessions.forEach(s => {
+        const regular = parseFloat(s.regular_hours) || 0;
+        const overtime = parseFloat(s.overtime_hours) || 0;
+        const weeklyOT = parseFloat(s.weekly_ot_hours) || 0;
+
         totalRegular += parseFloat(s.regular_hours) || 0;
         totalOvertime += parseFloat(s.overtime_hours) || 0;
         totalWeeklyOT += parseFloat(s.weekly_ot_hours) || 0;
         totalNight += parseFloat(s.night_hours) || 0;
+        if (s.is_holiday) totalHoliday += regular + overtime + weeklyOT;
     });
 
     // Night hour is counted in regular or overtime hour beside as night hour
@@ -52,7 +61,8 @@ async function calculatePayroll(employeeID, dateFrom, dateTo){
     const regularPay = totalRegular * payRate;
     const overtimePay = (totalOvertime + totalWeeklyOT) *  overtimeRate;
     const nightSupplement = totalNight * payRate * (nightMult - 1);
-    const grossPay = regularPay + overtimePay + nightSupplement;
+    const holidaySupplement = totalHoliday * payRate * (holidayMult - 1);
+    const grossPay = regularPay + overtimePay + nightSupplement + holidaySupplement;
 
     return {
         employee: {
@@ -66,16 +76,18 @@ async function calculatePayroll(employeeID, dateFrom, dateTo){
             overtime: totalOvertime,
             weeklyOT: totalWeeklyOT,
             night: totalNight,
+            holiday: totalHoliday,
             total: totalRegular + totalOvertime + totalWeeklyOT
         },
         rates: {
             payRate, overtimeRate, nightMult
         },
         pay: {
-            regularPay:     parseFloat(regularPay.toFixed(2)),
-            overtimePay:    parseFloat(overtimePay.toFixed(2)),
-            nightSupplement:parseFloat(nightSupplement.toFixed(2)),
-            grossPay:       parseFloat(grossPay.toFixed(2)),
+            regularPay: parseFloat(regularPay.toFixed(2)),
+            overtimePay: parseFloat(overtimePay.toFixed(2)),
+            nightSupplement: parseFloat(nightSupplement.toFixed(2)),
+            holidaySupplement: parseFloat(holidaySupplement.toFixed(2)),
+            grossPay: parseFloat(grossPay.toFixed(2)),
             baseSalary
         },
         sessionCount: sessions.length

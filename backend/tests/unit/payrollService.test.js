@@ -58,15 +58,15 @@ describe('calculatePayroll: pay', () => {
     const result = await payroll();
 
     expect(result.rates.overtimeRate).toBe(18);
-    expect(result.pay.overtimePay).toBe(90);          // 5 h x 18
+    expect(result.pay.overtimePay).toBe(90); 
   });
 
   it('without overtime_rate, overtime uses pay rate x rule multiplier', async () => {
     arrange({ sessions: [session({ overtime_hours: '5' })] });
     const result = await payroll();
 
-    expect(result.rates.overtimeRate).toBe(15);       // 10 x 1.5
-    expect(result.pay.overtimePay).toBe(75);          // 5 h x 15
+    expect(result.rates.overtimeRate).toBe(15);     
+    expect(result.pay.overtimePay).toBe(75);     
   });
 
   it('weekly overtime is paid at the same rate as daily overtime', async () => {
@@ -75,7 +75,7 @@ describe('calculatePayroll: pay', () => {
 
     expect(result.hours.overtime).toBe(2);
     expect(result.hours.weeklyOT).toBe(4);
-    expect(result.pay.overtimePay).toBe(90);          // (2 + 4) h x 15
+    expect(result.pay.overtimePay).toBe(90);   // (2 + 4) h x 15
   });
 
   it('night hours add only the supplement on top of the base pay', async () => {
@@ -121,7 +121,7 @@ describe('calculatePayroll: edge cases', () => {
     const result = await payroll();
 
     expect(result.sessionCount).toBe(0);
-    expect(result.hours).toEqual({ regular: 0, overtime: 0, weeklyOT: 0, night: 0, total: 0 });
+    expect(result.hours).toEqual({ regular: 0, overtime: 0, weeklyOT: 0, night: 0, holiday: 0, total: 0 });
     expect(result.pay.grossPay).toBe(0);
   });
 
@@ -156,5 +156,48 @@ describe('calculatePayroll: edge cases', () => {
     Employee.findByPk.mockResolvedValue(employee());
     SalaryRule.findOne.mockResolvedValue(null);
     await expect(payroll()).rejects.toThrow('No salary rule found');
+  });
+});
+
+// holiday supplement
+describe('calculatePayroll: public holidays', () => {
+  const HOLIDAY_RULE = { ...RULE, holiday_mult: '2.00' };
+
+  it('Holiday hours get the supplement on top of the base pay', async () => {
+    // 8 holiday hours: base 80.00 + supplement 8 x 10 x (2 - 1) = 80.00
+    arrange({ rule: HOLIDAY_RULE, sessions: [session({ regular_hours: '8', is_holiday: true })] });
+    const result = await payroll();
+
+    expect(result.hours.holiday).toBe(8);
+    expect(result.pay.regularPay).toBe(80);
+    expect(result.pay.holidaySupplement).toBe(80);
+    expect(result.pay.grossPay).toBe(160);
+  });
+  it('Stacks with overtime and night: all hours of a holiday session count', async () => {
+    // regular 8 h, overtime 2 h, weekly overtime 1 h, 4 night hours, all on a holiday
+    arrange({
+      emp: employee({ overtime_rate: '15.00' }),
+      rule: HOLIDAY_RULE,
+      sessions: [session({ regular_hours: '8', overtime_hours: '2', weekly_ot_hours: '1', night_hours: '4', is_holiday: true })]
+    });
+    const result = await payroll();
+
+    // regular 80 + overtime 3 x 15 = 45 + night 4 x 10 x 0.5 = 20 + holiday 11 x 10 x 1 = 110
+    expect(result.hours.holiday).toBe(11);
+    expect(result.pay.holidaySupplement).toBe(110);
+    expect(result.pay.grossPay).toBe(255);
+  });
+  it('Sessions on normal days are not changed, and a rule without holiday_mult adds nothing', async () => {
+    const mixed = [session({ regular_hours: '8', is_holiday: true }), session({ regular_hours: '8', is_holiday: false })];
+
+    arrange({ rule: HOLIDAY_RULE, sessions: mixed });
+    const withRule = await payroll();
+    expect(withRule.hours.holiday).toBe(8);               
+    expect(withRule.pay.grossPay).toBe(240);              
+
+    arrange({ rule: RULE, sessions: mixed });  
+    const withoutRule = await payroll();
+    expect(withoutRule.pay.holidaySupplement).toBe(0);
+    expect(withoutRule.pay.grossPay).toBe(160);
   });
 });

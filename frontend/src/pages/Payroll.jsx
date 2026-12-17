@@ -5,7 +5,6 @@ import { useQuery } from '@tanstack/react-query';
 import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { decimalToHHMM } from '../utils/timeFormat';
 import api from '../api';
-import dayjs from 'dayjs';
 
 const { RangePicker } = DatePicker;
 
@@ -66,7 +65,7 @@ export default function Payroll() {
             link.click();
             link.remove();
             message.success('Export downloaded');
-        } catch (err) {
+        } catch {
             message.error('Export failed');
         }
     };
@@ -76,7 +75,8 @@ export default function Payroll() {
         grossPay: acc.grossPay + r.pay.grossPay,
         regular: acc.regular + r.hours.regular,
         overtime: acc.overtime + r.hours.overtime + r.hours.weeklyOT,
-        night: acc.night + r.hours.night
+        night: acc.night + r.hours.night,
+        holiday: acc.holiday + (r.hours.holiday || 0)
     }), { grossPay: 0, regular: 0, overtime: 0, night: 0 });
 
     const columns = [
@@ -94,6 +94,8 @@ export default function Payroll() {
       `€${r.pay.overtimePay.toFixed(2)}`, width: 100 },
     { title: 'Night Suppl.',render: (_, r) =>
       `€${r.pay.nightSupplement.toFixed(2)}`, width: 110 },
+    { title: 'Holiday Suppl.', render: (_, r) =>
+      `€${(r.pay.holidaySupplement || 0).toFixed(2)}`, width: 120 },
     { title: 'Gross Pay',   render: (_, r) =>
       <b style={{ color: '#389e0d' }}>
         €{r.pay.grossPay.toFixed(2)}
@@ -167,7 +169,7 @@ export default function Payroll() {
           columns={columns}
           dataSource={results}
           pagination={false}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 1250 }}
           summary={() => (
             <Table.Summary.Row>
               <Table.Summary.Cell index={0} colSpan={2}>
@@ -182,8 +184,11 @@ export default function Payroll() {
               <Table.Summary.Cell index={4}>
                 {decimalToHHMM(totals.night)}
               </Table.Summary.Cell>
-              <Table.Summary.Cell index={5} colSpan={3} />
-              <Table.Summary.Cell index={8}>
+              <Table.Summary.Cell index={5}>
+                {decimalToHHMM(totals.holiday)}
+              </Table.Summary.Cell>
+              <Table.Summary.Cell index={6} colSpan={4} />
+              <Table.Summary.Cell index={10}>
                 <b style={{ color: '#389e0d' }}>
                   €{totals.grossPay.toFixed(2)}
                 </b>

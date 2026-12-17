@@ -6,7 +6,7 @@ dayjs.extend(utc);
 const isoWeek = require('dayjs/plugin/isoWeek');
 dayjs.extend(isoWeek);
 const { TimeLog, WorkSession, Employee, WorkSchedule, SalaryRule} = require('../models');
-
+const { holidayDateSet } = require('./holidayService');
 
 //Convert Excel serial number to JavaScript Date
 function excelSerialToDate(serial) {
@@ -198,9 +198,9 @@ async function loadExistingIntervals(rows) {
 
   let minStart = Infinity;
   let maxEnd = -Infinity;
-  for (const r of candidates) {
-    minStart = Math.min(minStart, r.from.getTime());
-    maxEnd   = Math.max(maxEnd, (r.to || r.from).getTime());
+  for (const candidate of candidates) {
+    minStart = Math.min(minStart, candidate.from.getTime());
+    maxEnd   = Math.max(maxEnd, (candidate.to || candidate.from).getTime());
   }
   // one minute of margin, because comparisons are rounded to the minute
   const from = new Date(minStart - minute_ms);
@@ -258,6 +258,8 @@ async function processImport(buffer){
         const checkIn = row.from ? new Date(row.from) : null;
         const checkOut = row.to ? new Date(row.to) : null;
         const rawHours = parseFloat(row.total) || 0;
+
+        const holidayDates = await holidayDateSet();
 
         // a log without check-in cannot be stored or paid
         if(!checkIn) { reject(row, 'missing_check_in'); continue; }
@@ -335,7 +337,7 @@ async function processImport(buffer){
                 weekly_ot_hours: 0,      // calculated separately at end of week
                 night_hours:    nightHours,
                 total_hours:    segHours,
-                is_holiday:     false
+                is_holiday:     holidayDates.has(seg.date)
                 });
 
                 results.sessions++;
@@ -375,6 +377,8 @@ async function processSegments(timeLog, existingSessions = []) {
   const checkOut = new Date(timeLog.check_out);
   const segments = splitAtMidnight(checkIn, checkOut);
 
+  const holidayDates = await holidayDateSet();
+
   let sessionCount = 0;
 
   for (let i = 0; i < segments.length; i++) {
@@ -397,7 +401,7 @@ async function processSegments(timeLog, existingSessions = []) {
       weekly_ot_hours: 0,
       night_hours:     nightHours,
       total_hours:     segHours,
-      is_holiday:      false
+      is_holiday:      holidayDates.has(seg.date)
     };
 
     if (existingSessions[i]) {

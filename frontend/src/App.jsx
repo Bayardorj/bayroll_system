@@ -16,6 +16,7 @@ import Dashboard from './pages/Dashboard';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import Account from './pages/Account';
+import Calendar from './pages/Calendar';
 
 // Guard: redirect to login if no token
 function PrivateRoute({ children }) {
@@ -48,6 +49,7 @@ function App() {
             <Route path="time-logs" element={<TimeLogs />} />
             <Route path="work-sessions" element={<WorkSessions />} />
             <Route path="payroll" element={<Payroll />} />
+            <Route path="calendar" element={<Calendar />} />
             <Route path="register-user" element={<Register />} />
             <Route path="audit-logs" element={<AuditLogs />} />
             <Route path="account" element={<Account />} />
