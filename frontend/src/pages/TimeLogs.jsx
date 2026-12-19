@@ -52,7 +52,7 @@ export default function TimeLogs() {
 
     const remove = useMutation({
         mutationFn: (id) => api.delete(`/time-logs/${id}`),
-        onSuccess:  () => {
+        onSuccess: () => {
             refreshTable();
             message.success('Deleted');
         }

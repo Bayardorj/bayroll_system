@@ -9,18 +9,18 @@ import { useAuth } from '../hooks/useAuth';
 
 export default function SalaryRules() {
   const { isAdmin } = useAuth();
-  const [open, setOpen]       = useState(false);
+  const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form]                = Form.useForm();
-  const queryClient           = useQueryClient();
+  const [form] = Form.useForm();
+  const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
     queryKey: ['salary-rules'],
-    queryFn:  () => api.get('/salary-rules').then(r => r.data)
+    queryFn: () => api.get('/salary-rules').then(r => r.data)
   });
   const { data: scheduleTypes } = useQuery({
     queryKey: ['schedule-types'],
-    queryFn:  () => api.get('/schedule-types').then(r => r.data)
+    queryFn: () => api.get('/schedule-types').then(r => r.data)
   });
 
   const save = useMutation({
@@ -41,29 +41,30 @@ export default function SalaryRules() {
 
   const remove = useMutation({
     mutationFn: (id) => api.delete(`/salary-rules/${id}`),
-    onSuccess:  () => queryClient.invalidateQueries(['salary-rules'])
+    onSuccess: () => queryClient.invalidateQueries(['salary-rules'])
   });
 
   const openCreate = () => { setEditing(null); form.resetFields(); setOpen(true); };
-  const openEdit   = (row) => {
+  const openEdit  = (row) => {
     setEditing(row);
     form.setFieldsValue({ ...row, valid_from: dayjs(row.valid_from) });
     setOpen(true);
   };
 
   const columns = [
-    { title: 'ID',           dataIndex: 'ruleID',           width: 60 },
-    { title: 'Rule Name',    dataIndex: 'rule_name' },
+    { title: 'ID', dataIndex: 'ruleID', width: 60 },
+    { title: 'Rule Name', dataIndex: 'rule_name' },
     { title: 'Schedule Type',render: (_, r) => r.ScheduleType?.name },
-    { title: 'OT Mult',      dataIndex: 'overtime_mult',    width: 90 },
-    { title: 'Night Mult',   dataIndex: 'night_mult',       width: 100 },
-    { title: 'Daily Limit',  dataIndex: 'daily_limit_hour', width: 100 },
-    { title: 'Weekly Limit', dataIndex: 'weekly_limit_hour',width: 110 },
-    { title: 'Valid From',   dataIndex: 'valid_from',       width: 110 },
+    { title: 'OT Mult', dataIndex: 'overtime_mult', width: 90 },
+    { title: 'Night Mult', dataIndex: 'night_mult', width: 100 },
+    { title: 'Holiday Mult', dataIndex: 'holiday_mult', width: 120 },
+    { title: 'Daily Limit', dataIndex: 'daily_limit_hour', width: 100 },
+    { title: 'Weekly Limit', dataIndex: 'weekly_limit_hour', width: 110 },
+    { title: 'Valid From', dataIndex: 'valid_from', width: 110 },
     { title: 'Night Start', dataIndex: 'night_start', width: 100, render: v => v?.slice(0, 5) },
-    { title: 'Night End',   dataIndex: 'night_end',   width: 100, render: v => v?.slice(0, 5) },
+    { title: 'Night End', dataIndex: 'night_end', width: 100, render: v => v?.slice(0, 5) },
     ...(isAdmin ? [{
-      title: 'Actions', width: 120,
+      title: 'Actions', width: 120, 
       render: (_, row) => <>
         <Button icon={<EditOutlined />} size="small"
           onClick={() => openEdit(row)} style={{ marginRight: 8 }} />
@@ -108,6 +109,11 @@ export default function SalaryRules() {
           </Form.Item>
           <Form.Item name="night_mult" label="Night Multiplier"
             initialValue={1.5}>
+            <InputNumber min={1} step={0.1} style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item name="holiday_mult" label="Holiday Multiplier"
+            tooltip="Total pay multiplier for work on public holidays (Labour Code minimum: 2.0). Applied as an additive supplement."
+            initialValue={2}>
             <InputNumber min={1} step={0.1} style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="daily_limit_hour" label="Daily Limit (hours)"

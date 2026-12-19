@@ -145,7 +145,7 @@ router.get('/recent-activity', async (req, res) => {
   try {
     const logs = await AuditLog.findAll({
       order: [['changedAt', 'DESC']],
-      limit: 5
+      limit: 10
     });
     res.json(logs);
   } catch (err) { res.status(500).json({ error: err.message }); }

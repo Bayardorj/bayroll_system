@@ -8,18 +8,18 @@ import { useAuth } from '../hooks/useAuth';
 
 export default function Employees() {
   const { isAdmin } = useAuth();
-  const [open, setOpen]       = useState(false);
+  const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form]                = Form.useForm();
-  const queryClient           = useQueryClient();
+  const [form] = Form.useForm();
+  const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
     queryKey: ['employees'],
-    queryFn:  () => api.get('/employees').then(r => r.data)
+    queryFn: () => api.get('/employees').then(r => r.data)
   });
   const { data: scheduleTypes } = useQuery({
     queryKey: ['schedule-types'],
-    queryFn:  () => api.get('/schedule-types').then(r => r.data)
+    queryFn: () => api.get('/schedule-types').then(r => r.data)
   });
 
   const save = useMutation({
@@ -36,22 +36,22 @@ export default function Employees() {
 
   const remove = useMutation({
     mutationFn: (id) => api.delete(`/employees/${id}`),
-    onSuccess:  () => queryClient.invalidateQueries(['employees'])
+    onSuccess: () => queryClient.invalidateQueries(['employees'])
   });
 
   const openCreate = () => { setEditing(null); form.resetFields(); setOpen(true); };
-  const openEdit   = (row) => { setEditing(row); form.setFieldsValue(row); setOpen(true); };
+  const openEdit  = (row) => { setEditing(row); form.setFieldsValue(row); setOpen(true); };
 
   const columns = [
-    { title: 'ID',       dataIndex: 'employeeID', width: 60 },
-    { title: 'Name',     render: (_, r) => `${r.name} ${r.surname}` },
+    { title: 'ID', dataIndex: 'employeeID', width: 60 },
+    { title: 'Name', render: (_, r) => `${r.name} ${r.surname}` },
     { title: 'Reader ID',dataIndex: 'readerID',   width: 100 },
     { title: 'Schedule', render: (_, r) => r.ScheduleType?.name },
-    { title: 'Status',   dataIndex: 'status',     width: 100 },
+    { title: 'Status', dataIndex: 'status',     width: 100 },
     { title: 'Pay Rate', dataIndex: 'pay_rate',   width: 100 },
     
     ...(isAdmin ? [{
-      title: 'Actions', width: 120,
+      title: 'Actions', width: 120, fixed: 'right',
       render: (_, row) => <>
         <Button icon={<EditOutlined />} size="small"
           onClick={() => openEdit(row)} style={{ marginRight: 8 }} />
@@ -76,7 +76,7 @@ export default function Employees() {
         </Button>
       )}
       <Table rowKey="employeeID" columns={columns} dataSource={data}
-        loading={isLoading} pagination={{ pageSize: 10 }} />
+        loading={isLoading} pagination={{ pageSize: 10 }} scroll={{ x: 700 }} />
       <Modal title={editing ? 'Edit Employee' : 'Add Employee'}
         open={open} onOk={() => form.submit()}
         onCancel={() => { setOpen(false); setEditing(null); form.resetFields(); }}

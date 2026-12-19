@@ -80,27 +80,27 @@ export default function Payroll() {
     }), { grossPay: 0, regular: 0, overtime: 0, night: 0 });
 
     const columns = [
-    { title: 'Employee',    render: (_, r) => r.employee.name, width: 160 },
-    { title: 'Reader ID',   render: (_, r) => r.employee.readerID, width: 100 },
-    { title: 'Regular',     render: (_, r) =>
+    { title: 'Employee', render: (_, r) => r.employee.name, width: 160 },
+    { title: 'Reader ID', render: (_, r) => r.employee.readerID, width: 100 },
+    { title: 'Regular', render: (_, r) =>
       decimalToHHMM(r.hours.regular), width: 90 },
-    { title: 'Overtime',    render: (_, r) =>
+    { title: 'Overtime', render: (_, r) =>
       decimalToHHMM(r.hours.overtime + r.hours.weeklyOT), width: 90 },
-    { title: 'Night',       render: (_, r) =>
+    { title: 'Night', render: (_, r) =>
       decimalToHHMM(r.hours.night), width: 80 },
     { title: 'Regular Pay', render: (_, r) =>
       `€${r.pay.regularPay.toFixed(2)}`, width: 110 },
-    { title: 'OT Pay',      render: (_, r) =>
+    { title: 'OT Pay', render: (_, r) =>
       `€${r.pay.overtimePay.toFixed(2)}`, width: 100 },
     { title: 'Night Suppl.',render: (_, r) =>
-      `€${r.pay.nightSupplement.toFixed(2)}`, width: 110 },
+      `€${r.pay.nightSupplement.toFixed(2)}`, width: 100 },
     { title: 'Holiday Suppl.', render: (_, r) =>
-      `€${(r.pay.holidaySupplement || 0).toFixed(2)}`, width: 120 },
-    { title: 'Gross Pay',   render: (_, r) =>
+      `€${(r.pay.holidaySupplement || 0).toFixed(2)}`, width: 100 },
+    { title: 'Gross Pay', render: (_, r) =>
       <b style={{ color: '#389e0d' }}>
         €{r.pay.grossPay.toFixed(2)}
       </b>, width: 110 },
-    { title: 'Sessions',    render: (_, r) =>
+    { title: 'Sessions', render: (_, r) =>
       <Tag>{r.sessionCount}</Tag>, width: 80 }
   ];
 
@@ -131,29 +131,29 @@ export default function Payroll() {
 
       {/* Summary cards */}
       {results.length > 0 && (
-        <Row gutter={16} style={{ marginBottom: 24 }}>
-          <Col span={6}>
-            <Card>
+        <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+          <Col xs={24} sm={12} md={6}>
+            <Card style={{ height: '100%' }}>
               <Statistic title="Total Gross Pay"
                 value={`€${totals.grossPay.toFixed(2)}`}
                 valueStyle={{ color: '#389e0d' }} />
             </Card>
           </Col>
-          <Col span={6}>
-            <Card>
+          <Col xs={24} sm={12} md={6}>
+            <Card style={{ height: '100%' }}>
               <Statistic title="Total Regular Hours"
                 value={decimalToHHMM(totals.regular)} />
             </Card>
           </Col>
-          <Col span={6}>
-            <Card>
+          <Col xs={24} sm={12} md={6}>
+            <Card style={{ height: '100%' }}>
               <Statistic title="Total Overtime Hours"
                 value={decimalToHHMM(totals.overtime)}
                 valueStyle={{ color: '#faad14' }} />
             </Card>
           </Col>
-          <Col span={6}>
-            <Card>
+          <Col xs={24} sm={12} md={6}>
+            <Card style={{ height: '100%' }}>
               <Statistic title="Total Night Hours"
                 value={decimalToHHMM(totals.night)}
                 valueStyle={{ color: '#722ed1' }} />

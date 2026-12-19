@@ -69,6 +69,7 @@ router.get('/export/excel', async (req, res) => {
             { header: 'Regular Pay',     key: 'regularPay',  width: 14 },
             { header: 'Overtime Pay',    key: 'overtimePay', width: 14 },
             { header: 'Night Suppl.',    key: 'nightSuppl',  width: 14 },
+            { header: 'Holiday Suppl.',  key: 'holidaySuppl',  width: 14 },
             { header: 'Gross Pay',       key: 'grossPay',    width: 14 }
         ];
 
@@ -82,6 +83,7 @@ router.get('/export/excel', async (req, res) => {
                 regularPay: r.pay.regularPay,
                 overtimePay: r.pay.overtimePay,
                 nightSuppl : r.pay.nightSupplement,
+                holidaySuppl: r.pay.holidaySupplement,
                 grossPay: r.pay.grossPay
             });
         });

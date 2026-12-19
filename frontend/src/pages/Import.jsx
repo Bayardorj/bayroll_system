@@ -33,8 +33,8 @@ const rejectedColumns = [
 
 export default function Import() {
   const  { isAdmin } = useAuth();
-  const [result,   setResult]   = useState(null);
-  const [loading,  setLoading]  = useState(false);
+  const [result, setResult]  = useState(null);
+  const [loading, setLoading] = useState(false);
   const [fileList, setFileList] = useState([]);
 
   const handleUpload = async () => {

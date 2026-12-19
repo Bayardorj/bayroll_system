@@ -7,26 +7,26 @@ import api from '../api';
 import { useAuth } from '../hooks/useAuth';
 
 const DAY_OPTIONS = [
-  { value: 1, label: 'Monday' },    { value: 2, label: 'Tuesday' },
+  { value: 1, label: 'Monday' }, { value: 2, label: 'Tuesday' },
   { value: 3, label: 'Wednesday' }, { value: 4, label: 'Thursday' },
-  { value: 5, label: 'Friday' },    { value: 6, label: 'Saturday' },
+  { value: 5, label: 'Friday' }, { value: 6, label: 'Saturday' },
   { value: 7, label: 'Sunday' }
 ];
 
 export default function WorkSchedules() {
   const { isAdmin } = useAuth();
-  const [open, setOpen]       = useState(false);
+  const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form]                = Form.useForm();
-  const queryClient           = useQueryClient();
+  const [form] = Form.useForm();
+  const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
     queryKey: ['work-schedules'],
-    queryFn:  () => api.get('/work-schedules').then(r => r.data)
+    queryFn: () => api.get('/work-schedules').then(r => r.data)
   });
   const { data: scheduleTypes } = useQuery({
     queryKey: ['schedule-types'],
-    queryFn:  () => api.get('/schedule-types').then(r => r.data)
+    queryFn: () => api.get('/schedule-types').then(r => r.data)
   });
 
   const save = useMutation({
@@ -43,11 +43,11 @@ export default function WorkSchedules() {
 
   const remove = useMutation({
     mutationFn: (id) => api.delete(`/work-schedules/${id}`),
-    onSuccess:  () => queryClient.invalidateQueries(['work-schedules'])
+    onSuccess: () => queryClient.invalidateQueries(['work-schedules'])
   });
 
   const openCreate = () => { setEditing(null); form.resetFields(); setOpen(true); };
-  const openEdit   = (row) => { setEditing(row); form.setFieldsValue(row); setOpen(true); };
+  const openEdit = (row) => { setEditing(row); form.setFieldsValue(row); setOpen(true); };
 
   const columns = [
     { title: 'ID',            dataIndex: 'scheduleID',          width: 60 },

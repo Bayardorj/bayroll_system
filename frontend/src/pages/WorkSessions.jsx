@@ -98,11 +98,11 @@ export default function WorkSessions(){
             <Input disabled />
           </Form.Item>
           {[
-            ['regular_hours',   'Regular Hours'],
-            ['overtime_hours',  'Overtime Hours'],
+            ['regular_hours', 'Regular Hours'],
+            ['overtime_hours', 'Overtime Hours'],
             ['weekly_ot_hours', 'Weekly OT Hours'],
-            ['night_hours',     'Night Hours'],
-            ['total_hours',     'Total Hours'],
+            ['night_hours', 'Night Hours'],
+            ['total_hours', 'Total Hours'],
           ].map(([field, label]) => (
             <Form.Item key={field} name={field} label={`${label} (HH:MM)`}
               rules={[{

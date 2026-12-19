@@ -8,14 +8,14 @@ import { useAuth } from '../hooks/useAuth';
 
 export default function ScheduleTypes() {
   const { isAdmin } = useAuth();
-  const [open, setOpen]       = useState(false);
+  const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form]                = Form.useForm();
-  const queryClient           = useQueryClient();
+  const [form] = Form.useForm();
+  const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
     queryKey: ['schedule-types'],
-    queryFn:  () => api.get('/schedule-types').then(r => r.data)
+    queryFn: () => api.get('/schedule-types').then(r => r.data)
   });
 
   const save = useMutation({
@@ -32,15 +32,15 @@ export default function ScheduleTypes() {
 
   const remove = useMutation({
     mutationFn: (id) => api.delete(`/schedule-types/${id}`),
-    onSuccess:  () => queryClient.invalidateQueries(['schedule-types'])
+    onSuccess: () => queryClient.invalidateQueries(['schedule-types'])
   });
 
   const openCreate = () => { setEditing(null); form.resetFields(); setOpen(true); };
-  const openEdit   = (row) => { setEditing(row); form.setFieldsValue(row); setOpen(true); };
+  const openEdit  = (row) => { setEditing(row); form.setFieldsValue(row); setOpen(true); };
 
   const columns = [
-    { title: 'ID',     dataIndex: 'schedule_typeID', width: 80 },
-    { title: 'Name',   dataIndex: 'name' },
+    { title: 'ID', dataIndex: 'schedule_typeID', width: 80 },
+    { title: 'Name', dataIndex: 'name' },
     { title: 'Status', dataIndex: 'status', width: 120 },
     ...(isAdmin ? [{
       title: 'Actions', width: 120,
@@ -75,7 +75,7 @@ export default function ScheduleTypes() {
           </Form.Item>
           <Form.Item name="status" label="Status" initialValue="active">
             <Select options={[
-              { value: 'active',   label: 'Active' },
+              { value: 'active', label: 'Active' },
               { value: 'inactive', label: 'Inactive' }
             ]} />
           </Form.Item>

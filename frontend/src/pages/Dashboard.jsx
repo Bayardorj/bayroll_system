@@ -74,24 +74,24 @@ export default function Dashboard() {
   // Queries 
   const { data: stats } = useQuery({
     queryKey: ['dashboard-stats'],
-    queryFn:  () => api.get('/dashboard/stats').then(r => r.data)
+    queryFn: () => api.get('/dashboard/stats').then(r => r.data)
   });
 
   const { data: flagDist } = useQuery({
     queryKey: ['dashboard-flags'],
-    queryFn:  () => api.get('/dashboard/flag-distribution').then(r => r.data)
+    queryFn: () => api.get('/dashboard/flag-distribution').then(r => r.data)
   });
 
   const { data: workerReg } = useQuery({
     queryKey: ['dashboard-workers'],
-    queryFn:  () => api.get('/dashboard/worker-registration').then(r => r.data)
+    queryFn: () => api.get('/dashboard/worker-registration').then(r => r.data)
   });
 
   const { data: hoursData } = useQuery({
     queryKey: ['dashboard-hours', hoursDates],
     queryFn:  () => {
       const from = hoursDates[0].format('YYYY-MM-DD');
-      const to   = hoursDates[1].format('YYYY-MM-DD');
+      const to = hoursDates[1].format('YYYY-MM-DD');
       return api.get(`/dashboard/hours-breakdown?from=${from}&to=${to}`)
         .then(r => r.data);
     }
@@ -99,22 +99,22 @@ export default function Dashboard() {
 
   const { data: importHistory } = useQuery({
     queryKey: ['dashboard-imports'],
-    queryFn:  () => api.get('/dashboard/import-history').then(r => r.data)
+    queryFn: () => api.get('/dashboard/import-history').then(r => r.data)
   });
 
   const { data: recentActivity } = useQuery({
     queryKey: ['dashboard-activity'],
-    queryFn:  () => api.get('/dashboard/recent-activity').then(r => r.data)
+    queryFn: () => api.get('/dashboard/recent-activity').then(r => r.data)
   });
 
   // Prepare chart data 
   const flagChartData = (flagDist || [])
     .filter(f => f.count > 0)
     .map(f => ({
-      name:       f.flag.replace(/_/g, ' '),
-      value:      f.count,
+      name: f.flag.replace(/_/g, ' '),
+      value: f.count,
       percentage: f.percentage,
-      color:      flag_colors[f.flag] || '#999'
+      color: flag_colors[f.flag] || '#999'
     }));
 
   const workerChartData = workerReg ? [
@@ -135,21 +135,21 @@ export default function Dashboard() {
   const hoursChartData = hoursData ? [
     {
       name: 'Regular',
-      value:      parseFloat(hoursData.regular),
+      value: parseFloat(hoursData.regular),
       percentage: hoursData.total > 0
         ? parseFloat(((hoursData.regular / hoursData.total) * 100).toFixed(1)) : 0,
       color: hours_color.regular
     },
     {
       name: 'Overtime',
-      value:      parseFloat(hoursData.overtime),
+      value: parseFloat(hoursData.overtime),
       percentage: hoursData.total > 0
         ? parseFloat(((hoursData.overtime / hoursData.total) * 100).toFixed(1)) : 0,
       color: hours_color.overtime
     },
     {
       name: 'Night',
-      value:      parseFloat(hoursData.night),
+      value: parseFloat(hoursData.night),
       percentage: hoursData.total > 0
         ? parseFloat(((hoursData.night / hoursData.total) * 100).toFixed(1)) : 0,
       color: hours_color.night
@@ -166,14 +166,14 @@ export default function Dashboard() {
       title: 'Imported At', dataIndex: 'importedAt', width: 140,
       render: v => dayjs.utc(v).format('YYYY-MM-DD HH:mm')
     },
-    { title: 'By',       dataIndex: 'importedByName', width: 90 },
-    { title: 'Rows',     dataIndex: 'totalRows',      width: 60 },
-    { title: 'Flagged',  dataIndex: 'flaggedRows',    width: 70,
+    { title: 'By',  dataIndex: 'importedByName', width: 90 },
+    { title: 'Rows',  dataIndex: 'totalRows', width: 60 },
+    { title: 'Flagged',  dataIndex: 'flaggedRows', width: 70,
       render: v => v > 0
         ? <Tag color="orange">{v}</Tag>
         : <Tag color="green">{v}</Tag>
     },
-    { title: 'Sessions', dataIndex: 'sessionCount',   width: 75 }
+    { title: 'Sessions', dataIndex: 'sessionCount', width: 75 }
   ];
 
   // Recent activity columns
@@ -322,10 +322,10 @@ export default function Dashboard() {
               <Col xs={24} md={10}>
                 <div style={{ padding: '0 16px' }}>
                   {[
-                    { label: 'Regular Hours',  value: hoursData?.regular,  color: hours_color.regular },
+                    { label: 'Regular Hours', value: hoursData?.regular,  color: hours_color.regular },
                     { label: 'Overtime Hours', value: hoursData?.overtime, color: hours_color.overtime },
-                    { label: 'Night Hours',    value: hoursData?.night,    color: hours_color.night },
-                    { label: 'Total Hours',    value: hoursData?.total,    color: '#333', bold: true }
+                    { label: 'Night Hours', value: hoursData?.night, color: hours_color.night },
+                    { label: 'Total Hours', value: hoursData?.total, color: '#333', bold: true }
                   ].map(({ label, value, color, bold }) => (
                     <div key={label} style={{
                       display: 'flex', justifyContent: 'space-between',
@@ -373,6 +373,7 @@ export default function Dashboard() {
               dataSource={recentActivity}
               pagination={false}
               size="small"
+              scroll={{ x: 480 }}
             />
           </Card>
         </Col>

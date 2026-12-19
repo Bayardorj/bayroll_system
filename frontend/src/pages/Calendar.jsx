@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Calendar as AntCalendar, Select, Button, Modal, Form, Input, DatePicker,
-         Table, Tag, Space, Popconfirm, message } from 'antd';
+         Table, Tag, Space, Popconfirm, message, } from 'antd';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PlusOutlined, SyncOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
@@ -19,7 +19,7 @@ function isWorkingDay(date, schedule) {
 }
 
 export default function Calendar() {
-  const { isAdmin } = useAuth();
+  const { isAdmin } = useAuth(); 
   const queryClient = useQueryClient();
   const [year, setYear] = useState(dayjs().year());
   const [scheduleID, setScheduleID] = useState(null);
@@ -109,7 +109,7 @@ export default function Calendar() {
         <Select
           allowClear
           placeholder="Show a work schedule"
-          style={{ width: 280 }}
+          style={{ width: 280, maxWidth: '100%' }}
           value={scheduleID}
           onChange={setScheduleID}
           options={schedules.map(s => ({
@@ -148,6 +148,7 @@ export default function Calendar() {
         columns={columns}
         dataSource={holidays}
         pagination={false}
+        scroll={{ x: 520 }}
         locale={{ emptyText: isAdmin
           ? `No holidays stored for ${year}. Use "Load ${year} public holidays".`
           : `No holidays stored for ${year}.` }}
