@@ -51,4 +51,23 @@ async function sendPasswordResetEmail({ to, username, link, minutes }) {
     await sendMail({ to, subject: 'Reset your Bayroll System password', text, html });
 }
 
-module.exports = { sendMail, sendPasswordResetEmail }
+async function sendVerificationCodeEmail({ to, username, code, minutes }){
+    const text = [
+        `Hello ${username || ''},`.trim(),
+        '',
+        `Your Bayroll System verification code is: ${code}`,
+        `It is valid for ${minutes} minutes.`,
+        '',
+        'If you did not ask for this, ignore this message.'
+    ].join('\n');
+
+    const html = `
+      <p>Hello ${escapeHtml(username || '')},</p>
+      <p>Your Bayroll System verification code is:</p>
+      <p style="font-size:24px;letter-spacing:4px"><b>${escapeHtml(code)}</b></p>
+      <p>It is valid for ${minutes} minutes. If you did not ask for this, ignore this message.</p>`;
+
+    await sendMail({ to, subject: 'Your Bayroll System verification code', text, html });
+}
+
+module.exports = { sendMail, sendPasswordResetEmail, sendVerificationCodeEmail }

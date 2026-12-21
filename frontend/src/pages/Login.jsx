@@ -34,7 +34,7 @@ export default function Login(){
           <Card style={{ width: 380, borderRadius: 12 }}
             title={
                 <div style={{ textAlign: 'center', fontSize: 20, fontWeight: 700 }}>
-                    Payroll System
+                    BayRoll System
                 </div>
             }>
             <Form form={form} layout="vertical" onFinish={handleLogin}>

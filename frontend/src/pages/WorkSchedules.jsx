@@ -50,16 +50,15 @@ export default function WorkSchedules() {
   const openEdit = (row) => { setEditing(row); form.setFieldsValue(row); setOpen(true); };
 
   const columns = [
-    { title: 'ID',            dataIndex: 'scheduleID',          width: 60 },
-    { title: 'Name',          dataIndex: 'name' },
+    { title: 'ID', dataIndex: 'scheduleID', width: 60 },
+    { title: 'Name', dataIndex: 'name' },
     { title: 'Schedule Type', render: (_, r) => r.ScheduleType?.name },
-    { title: 'Shift',         dataIndex: 'shift',               width: 90 },
-    { title: 'Start Day',     dataIndex: 'start_day',           width: 90,
+    { title: 'Shift', dataIndex: 'shift', width: 90 },
+    { title: 'Start Day', dataIndex: 'start_day', width: 90,
       render: v => DAY_OPTIONS.find(d => d.value === v)?.label },
-    { title: 'End Day',       dataIndex: 'end_day',             width: 90,
+    { title: 'End Day', dataIndex: 'end_day', width: 90,
       render: v => DAY_OPTIONS.find(d => d.value === v)?.label },
-    { title: 'Daily Hours',   dataIndex: 'daily_hour',          width: 100 },
-    { title: 'Days/Week',     dataIndex: 'working_days_perWeek',width: 100 },
+    { title: 'Days/Week', dataIndex: 'working_days_perWeek',width: 100 },
     ...(isAdmin ? [{
       title: 'Actions', width: 120,
       render: (_, row) => <>
@@ -108,9 +107,6 @@ export default function WorkSchedules() {
           </Form.Item>
           <Form.Item name="end_day" label="End Day" initialValue={5}>
             <Select options={DAY_OPTIONS} />
-          </Form.Item>
-          <Form.Item name="daily_hour" label="Daily Hours" initialValue={8}>
-            <InputNumber min={1} max={24} style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="working_days_perWeek" label="Working Days per Week"
             initialValue={5}>

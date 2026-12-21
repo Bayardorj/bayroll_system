@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1797533436499" clover="3.2.0">
-  <project timestamp="1797533436499" name="All files">
+<coverage generated="1797870195881" clover="3.2.0">
+  <project timestamp="1797870195881" name="All files">
     <metrics statements="283" coveredstatements="262" conditionals="188" coveredconditionals="156" methods="35" coveredmethods="35" elements="506" coveredelements="453" complexity="0" loc="283" ncloc="283" packages="1" files="4" classes="4"/>
     <file name="auditService.js" path="/Users/bayardorj/Documents/7TH_SEMESTER/THESIS_PROJECT/bayroll_system/backend/services/auditService.js">
       <metrics statements="14" coveredstatements="14" conditionals="8" coveredconditionals="8" methods="7" coveredmethods="7"/>

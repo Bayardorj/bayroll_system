@@ -15,12 +15,12 @@ async function userFromToken(token) {
     }
 
     const user = await User.findByPk(payload.userID, {
-        attributes: ['userID', 'username', 'role', 'passwordChangedAt']
+        attributes: ['userID', 'username', 'role', 'passwordChangedAt', 'deletedAt']
     });
-    if(!user) return null;
+    if(!user || user.deletedAt) return null;
 
     // The token that issued for the password change, is not valid now
-    if(user.passChangedAt) {
+    if(user.passwordChangedAt) {
         const changedAtSeconds = Math.floor(user.passwordChangedAt.getTime() / 1000);
         if(payload.iat < changedAtSeconds) return null;
     }

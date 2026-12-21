@@ -4,11 +4,12 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { Op } = require('sequelize');
 const sequelize = require('../config/database');
-const { User, PasswordResetToken } = require('../models');
+const { User, PasswordResetToken, EmailVerification } = require('../models');
 const { authenticate, optionalAuth } = require('../middleware/auth');
-const { loginLimiter, forgotLimiter, resetLimiter } = require('../middleware/rateLimits');
+const { loginLimiter, forgotLimiter, resetLimiter,
+        registerLimiter, verifyLimiter } = require('../middleware/rateLimits');
 const { passwordError } = require('../services/passwordPolicy');
-const { sendPasswordResetEmail } = require('../services/mailService');
+const { sendPasswordResetEmail, sendVerificationCodeEmail } = require('../services/mailService');
 const dayjs = require('dayjs');
 const utc = require('dayjs/plugin/utc');
 dayjs.extend(utc);
@@ -16,6 +17,9 @@ dayjs.extend(utc);
 const token_lifetime_minutes = 30;
 const resend_cooldown_ms = 60 * 1000;
 const bcrypt_rounds = 10;
+const code_lifetime_minutes = 10;
+const max_code_attempts = 5;
+const code_pattern = /^\d{6}$/;
 const username_pattern = /^[A-Za-z0-9._-]{3,50}$/;
 const email_pattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -27,6 +31,42 @@ const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 // whole seconds, because a JWT "iat" has no fractions
 const nowInWholeSeconds = () => dayjs.utc().startOf('second').toDate();
 
+// 6-digit code. Only a keyed hash of it is stored.
+const makeCode = () => String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+const hashCode = (code) =>
+  crypto.createHmac('sha256', process.env.JWT_SECRET).update(String(code)).digest('hex');
+function codeMatches(code, storedHash) {
+  const a = Buffer.from(hashCode(code), 'hex');
+  const b = Buffer.from(storedHash, 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+const codeExpiry = () => new Date(Date.now() + code_lifetime_minutes * 60 * 1000);
+const cooldownActive = (record) =>
+  Boolean(record) && Date.now() - new Date(record.lastSentAt).getTime() < resend_cooldown_ms;
+
+// Checks the code of a pending record. Sends the error reply itself and returns false when it fails.
+async function checkCode(record, code, res, retryHint) {
+  if (!record || new Date(record.expiresAt) < new Date()) {
+    if (record) await record.destroy();
+    res.status(400).json({ error: `The code has expired. ${retryHint}` });
+    return false;
+  }
+  if (!code_pattern.test(String(code || '').trim()) || !codeMatches(String(code).trim(), record.codeHash)) {
+    const attempts = record.attempts + 1;
+    if (attempts >= max_code_attempts) {
+      await record.destroy();
+      res.status(400).json({ error: `Too many wrong codes. ${retryHint}` });
+    } else {
+      await record.update({ attempts });
+      res.status(400).json({
+        error: `Wrong code. ${max_code_attempts - attempts} attempt(s) left.`
+      });
+    }
+    return false;
+  }
+  return true;
+}
+
 function signToken(user) {
   return jwt.sign(
     { userID: user.userID, username: user.username, role: user.role },
@@ -36,7 +76,9 @@ function signToken(user) {
 }
 
 // register
-router.post('/register', optionalAuth, async (req, res) => {
+// when admin register user, the account is created and email could be confirmed later
+// for self registration, account isn't be created until the verification
+router.post('/register', registerLimiter, optionalAuth, async (req, res) => {
   try {
     const { username, password } = req.body || {};
     const email = normalizeEmail(req.body?.email);
@@ -49,6 +91,11 @@ router.post('/register', optionalAuth, async (req, res) => {
     if (!email_pattern.test(email)) {
       return res.status(400).json({ error: 'Enter a valid email address' });
     }
+    // this prefix is used for deleted accounts
+    if (/^deleted_/i.test(username)) {
+      return res.status(400).json({ error: 'This username is reserved. Choose another one.' });
+    }
+
     const problem = passwordError(password);
     if (problem) return res.status(400).json({ error: problem });
 
@@ -66,20 +113,103 @@ router.post('/register', optionalAuth, async (req, res) => {
       return res.status(400).json({ error: 'This email is already registered' });
     }
 
-    const user = await User.create({
-      username,
-      email,
-      password: await bcrypt.hash(password, bcrypt_rounds),
-      role
-    });
+    const passwordHash = await bcrypt.hash(password, bcrypt_rounds);
 
-    res.status(201).json({ message: 'User created', userID: user.userID });
+    if (isAdmin) {
+      const user = await User.create({ username, email, password: passwordHash, role });
+      return res.status(201).json({ message: 'User created', userID: user.userID });
+    }
+
+    // only real accounts owns name or email, pending ones are replaced
+    await EmailVerification.destroy({ where: { expiresAt: { [Op.lt]: new Date() } } });
+    await EmailVerification.destroy({ where: { purpose: 'register', [Op.or]: [{ username }, { email }] } });
+
+    const code = makeCode();
+    const record = await EmailVerification.create({
+      purpose: 'register', username, email, passwordHash, role: 'user',
+      codeHash: hashCode(code), expiresAt: codeExpiry(),
+      lastSentAt: new Date(), createdAt: new Date()
+    });
+    try {
+      await sendVerificationCodeEmail({ to: email, username, code, minutes: code_lifetime_minutes });
+    } catch (mailErr) {
+      await record.destroy();
+      console.error('verification mail failed:', mailErr.message);
+      return res.status(500).json({ error: 'Could not send the verification email. Try again later.' });
+    }
+
+    res.status(202).json({ pending: true, email, minutes: code_lifetime_minutes });
   } catch (err) {
     if (err.name === 'SequelizeUniqueConstraintError') {
       return res.status(400).json({ error: 'Username or email is already registered' });
     }
     console.error('register failed:', err.message);
     res.status(400).json({ error: 'Registration failed' });
+  }
+});
+
+// finish self-registration with the code
+router.post('/register/verify', verifyLimiter, async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body?.email);
+    const record = await EmailVerification.findOne({ where: { purpose: 'register', email } });
+
+    if (!(await checkCode(record, req.body?.code, res, 'Register again.'))) return;
+
+    try {
+      await sequelize.transaction(async (transaction) => {
+        await User.create({
+          username: record.username,
+          email: record.email,
+          password: record.passwordHash,
+          role: 'user',
+          emailVerifiedAt: new Date()
+        }, { transaction });
+        await record.destroy({ transaction });
+      });
+    } catch (err) {
+      if (err.name === 'SequelizeUniqueConstraintError') {
+        await record.destroy();
+        return res.status(400).json({
+          error: 'This username or email was registered in the meantime. Register again.'
+        });
+      }
+      throw err;
+    }
+
+    res.status(201).json({ message: 'Account created. You can log in now.' });
+  } catch (err) {
+    console.error('register verify failed:', err.message);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// send a new code for a pending self-registration
+router.post('/register/resend', verifyLimiter, async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body?.email);
+    const record = await EmailVerification.findOne({ where: { purpose: 'register', email } });
+
+    if (!record || new Date(record.expiresAt) < new Date()) {
+      if (record) await record.destroy();
+      return res.status(400).json({ error: 'Registration expired. Register again.' });
+    }
+    if (cooldownActive(record)) {
+      return res.status(429).json({ error: 'Wait a minute before asking for another code.' });
+    }
+
+    const code = makeCode();
+    await record.update({
+      codeHash: hashCode(code), attempts: 0,
+      expiresAt: codeExpiry(), lastSentAt: new Date()
+    });
+    await sendVerificationCodeEmail({
+      to: record.email, username: record.username, code, minutes: code_lifetime_minutes
+    });
+    res.json({ pending: true, email, minutes: code_lifetime_minutes });
+  } catch (err) {
+    console.error('register resend failed:', err.message);
+    res.status(500).json({ error: 'Could not send the verification email. Try again later.' });
   }
 });
 
@@ -103,7 +233,8 @@ router.post('/login', loginLimiter, async (req, res) => {
       token: signToken(user),
       role: user.role,
       username: user.username,  
-      email: user.email
+      email: user.email,
+      emailVerified: Boolean(user.emailVerifiedAt)
     });
   } catch (err) {
     console.error('login failed:', err.message);
@@ -119,7 +250,8 @@ router.post('/forgot-password', forgotLimiter, async (req, res) => {
     const email = normalizeEmail(req.body?.email);
     if (!email_pattern.test(email)) return res.json(reply);
 
-    const user = await User.findOne({ where: { email } });
+    // only a verified email may receive a reset link
+    const user = await User.findOne({ where: { email, emailVerifiedAt: { [Op.ne]: null } } });
     if (user) {
       // if request token was requested less than a minute ago, it will not send again
       const recent = await PasswordResetToken.findOne({
@@ -160,7 +292,7 @@ router.post('/forgot-password', forgotLimiter, async (req, res) => {
   }
 });
 
-// reset password (from the email link)
+// reset password by email link)
 router.post('/reset-password', resetLimiter, async (req, res) => {
   try {
     const { token, password } = req.body || {};
@@ -190,7 +322,7 @@ router.post('/reset-password', resetLimiter, async (req, res) => {
         { usedAt: new Date() },
         { where: { tokenID: record.tokenID, usedAt: null }, transaction }
       );
-      if (claimed === 0) return false;   // the link was used a moment ago
+      if (claimed === 0) return false; 
 
       await user.update(
         { password: hash, passwordChangedAt: nowInWholeSeconds() },
@@ -212,7 +344,7 @@ router.post('/reset-password', resetLimiter, async (req, res) => {
   }
 });
 
-// change password (logged in)
+// change password
 router.post('/change-password', authenticate, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body || {};
@@ -246,35 +378,145 @@ router.post('/change-password', authenticate, async (req, res) => {
 router.get('/me', authenticate, async (req, res) => {
   try {
     const user = await User.findByPk(req.user.userID, {
-      attributes: ['userID', 'username', 'role', 'email']
+      attributes: ['userID', 'username', 'role', 'email', 'emailVerifiedAt']
     });
-    res.json(user);
+    res.json({
+      userID: user.userID, username: user.username, role: user.role,
+      email: user.email, emailVerified: Boolean(user.emailVerifiedAt)
+    });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
   }
 });
 
-router.put('/me/email', authenticate, async (req, res) => {
+// Ask for a code with a new email. it changes the email,
+// without a body it verifies the email already saved on the account.
+router.post('/me/email/request', authenticate, verifyLimiter, async (req, res) => {
   try {
-    const email = normalizeEmail(req.body?.email);
-    if (!email_pattern.test(email)) {
-      return res.status(400).json({ error: 'Enter a valid email address' });
+    const user = await User.findByPk(req.user.userID);
+    const requested = normalizeEmail(req.body?.email);
+    const changing = Boolean(requested) && requested !== normalizeEmail(user.email);
+    let target;
+
+    if (changing) {
+      if (!email_pattern.test(requested)) {
+        return res.status(400).json({ error: 'Enter a valid email address' });
+      }
+      if (!(await bcrypt.compare(String(req.body?.currentPassword || ''), user.password))) {
+        return res.status(400).json({ error: 'Current password is incorrect' });
+      }
+      if (await User.findOne({ where: { email: requested, userID: { [Op.ne]: user.userID } } })) {
+        return res.status(400).json({ error: 'This email is already used by another account' });
+      }
+      target = requested;
+    } else {
+      if (!user.email) return res.status(400).json({ error: 'Add an email first' });
+      if (user.emailVerifiedAt) return res.status(400).json({ error: 'Your email is already verified' });
+      target = user.email;
     }
+
+    const existing = await EmailVerification.findOne({ where: { purpose: 'email', userID: user.userID } });
+    if (cooldownActive(existing)) {
+      return res.status(429).json({ error: 'Wait a minute before asking for another code.' });
+    }
+    await EmailVerification.destroy({ where: { purpose: 'email', userID: user.userID } });
+
+    const code = makeCode();
+    const record = await EmailVerification.create({
+      purpose: 'email', userID: user.userID, email: target,
+      codeHash: hashCode(code), expiresAt: codeExpiry(),
+      lastSentAt: new Date(), createdAt: new Date()
+    });
+    try {
+      await sendVerificationCodeEmail({
+        to: target, username: user.username, code, minutes: code_lifetime_minutes
+      });
+    } catch (mailErr) {
+      await record.destroy();
+      console.error('verification mail failed:', mailErr.message);
+      return res.status(500).json({ error: 'Could not send the verification email. Try again later.' });
+    }
+
+    res.json({ pending: true, email: target, minutes: code_lifetime_minutes });
+  } catch (err) {
+    console.error('email request failed:', err.message);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// if verification is confirmed, the email is saved and marked as verified
+router.post('/me/email/verify', authenticate, verifyLimiter, async (req, res) => {
+  try {
+    const record = await EmailVerification.findOne({
+      where: { purpose: 'email', userID: req.user.userID }
+    });
+    if (!(await checkCode(record, req.body?.code, res, 'Request a new code.'))) return;
 
     const user = await User.findByPk(req.user.userID);
-    if (!(await bcrypt.compare(String(req.body?.currentPassword || ''), user.password))) {
+    try {
+      await sequelize.transaction(async (transaction) => {
+        await user.update({ email: record.email, emailVerifiedAt: new Date() }, { transaction });
+        await record.destroy({ transaction });
+      });
+    } catch (err) {
+      if (err.name === 'SequelizeUniqueConstraintError') {
+        await record.destroy();
+        return res.status(400).json({ error: 'This email is already used by another account' });
+      }
+      throw err;
+    }
+
+    res.json({ email: user.email, emailVerified: true });
+  } catch (err) {
+    console.error('email verify failed:', err.message);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// delete own account
+router.delete('/me', authenticate, async (req, res) => {
+  try {
+    const user = await User.findByPk(req.user.userID);
+    if (!user || user.deletedAt) return res.status(401).json({ error: 'Invalid token' });
+
+    if (!(await bcrypt.compare(String(req.body?.currentPassword || ''), user.password ))) {
       return res.status(400).json({ error: 'Current password is incorrect' });
     }
-    if (await User.findOne({ where: { email, userID: { [Op.ne]: user.userID } } })) {
-      return res.status(400).json({ error: 'This email is already used by another account' });
+
+    const unusablePassword = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), bcrypt_rounds);
+
+    const done = await sequelize.transaction(async (transaction) => {
+      // the last admin cannot leave
+      if (user.role === 'admin') {
+        const admins = await User.findAll({
+          where: { role: 'admin', deletedAt: null },
+          attributes: ['userID'], transaction, lock: transaction.LOCK.UPDATE
+        });
+        if (!admins.some(a => a.userID !== user.userID)) return false;
+      }
+
+      await user.update({
+        username: `deleted_${user.userID}`,
+        email: null,
+        emailVerifiedAt: null,
+        password: unusablePassword,
+        passwordChangedAt: nowInWholeSeconds(),
+        deletedAt: new Date()
+      }, { transaction });
+
+      await PasswordResetToken.destroy({ where: { userID: user.userID }, transaction });
+      await EmailVerification.destroy({ where: { userID: user.userID }, transaction });
+      return true;
+    });
+
+    if (!done) {
+      return res.status(400).json({
+        error: 'You are the only admin. Make another user an admin before deleting this account.'
+      });
     }
-
-    const previousEmail = user.email;
-    await user.update({ email });
-
-    res.json({ email });
+    res.json({ message: 'Account deleted' });
   } catch (err) {
-    console.error('update email failed:', err.message);
+    console.error('delete account failed:', err.message);
     res.status(500).json({ error: 'Server error' });
   }
 });

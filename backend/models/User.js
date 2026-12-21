@@ -7,6 +7,8 @@ const User = sequelize.define('User', {
     password: { type: DataTypes.STRING(255), allowNull: false },
     role:     { type: DataTypes.ENUM('admin', 'user'), allowNull: false, defaultValue: 'user' },
     email:    { type: DataTypes.STRING(150), allowNull: true, unique: true },
+    emailVerifiedAt: { type: DataTypes.DATE, allowNull: true },
+    deletedAt: { type: DataTypes.DATE, allowNull: true },
     passwordChangedAt: { type: DataTypes.DATE, allowNull: true }
 }, { tableName: 'users', timestamps: false });
 

@@ -1,10 +1,12 @@
-import { useState } from 'react';
-import { Form, Input, Button, Card, Select, message } from 'antd';
+import { useEffect, useState } from 'react';
+import { Form, Input, Button, Card, Select, message, Alert } from 'antd';
 import { UserOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { passwordRules, confirmRule, password_hint } from '../utils/passwordPolicy';
 import api from '../api';
+
+const resend_wait_seconds = 60;
 
 export default function Register(){
     const [form] = Form.useForm();
@@ -12,22 +14,33 @@ export default function Register(){
     const { isAdmin } = useAuth();
     const [loading, setLoading] = useState(false);
 
+    const [pendingEmail, setPendingEmail] = useState(null);
+    const [code, setCode] = useState('');
+    const [cooldown, setCooldown] = useState(0);
+
+    useEffect(() => {
+        if(cooldown <= 0) return undefined;
+        const timer = setTimeout(() => setCooldown(c => c - 1), 1000);
+        return () => clearTimeout(timer);
+    }, [cooldown]);
+
     const handleRegister = async (values) => {
         setLoading(true);
         try {
-            await api.post('/auth/register', {
+            const res = await api.post('/auth/register', {
                 username: values.username,
                 email: values.email,
                 password: values.password,
                 role: values.role
             });
-            message.success('User registered successfully');
-            //if admin register someone, it stay on page
-            // if user register him/herself, redirect to login
             if(isAdmin) {
+                // when admin creates the account, then it stay on the page
+                message.success('User registered successfully');
                 form.resetFields();
-            } else {
-                navigate('/login');
+            } else if(res.data.pending) {
+                setPendingEmail(res.data.email);
+                setCode('');
+                setCooldown(resend_wait_seconds);
             }
         } catch (error) {
             message.error(error.response?.data?.error || 'Registration failed');
@@ -36,15 +49,62 @@ export default function Register(){
         }
     };
 
+    const handleVerify = async () => {
+        setLoading(true);
+        try {
+            await api.post('/auth/register/verify', { email: pendingEmail, code });
+            message.success('Account created. You can log in now.');
+            navigate('/login');
+        } catch (error) {
+            message.error(error.response?.data?.error || 'Could not send the code');
+        }
+    };
+
+    const handleResend = async () => {
+        try {
+            await api.post('/auth/register/resend', { email: pendingEmail });
+            message.success('A new code was sent');
+            setCode('');
+            setCooldown(resend_wait_seconds);
+        } catch (error) {
+            message.error(error.response?.data?.error || 'Could not send the code');
+        }
+    };
+
+    const backToForm = () => { setPendingEmail(null); setCode(''); };
+
     return (
         <div style={{
-            minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f2f5'
+            minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f2f5', padding: 16
         }}>
-            <Card style={{ width: 420, borderRadius: 12 }}
+            <Card style={{ width: 420, maxWidth: '100%', borderRadius: 12 }}
               title={
                 <div style={{ textAlign: 'center', fontSize: 20, fontWeight: 700 }}>
-                    {isAdmin ? 'Register New User' : 'Create Account'}
+                    {isAdmin ? 'Register New User' : pendingEmail ? 'Verify Your Email' : 'Create Account'}
                 </div>}>
+
+              {pendingEmail ? (
+                <>
+                  <Alert type="info" showIcon style={{ marginBottom: 16 }}
+                    message={`We sent a 6-digit code to ${pendingEmail}`}
+                    description="Enter it below to finish creating your account. The code is valid for 10 minutes." />
+                  <Input size="large" placeholder="6-digit code" value={code}
+                    maxLength={6} inputMode="numeric" autoComplete="one-time-code"
+                    onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
+                    onPressEnter={() => code.length === 6 && handleVerify()}
+                    style={{ letterSpacing: 6, textAlign: 'center', marginBottom: 16 }} />
+                  <Button type="primary" block size="large" loading={loading}
+                    disabled={code.length !== 6} onClick={handleVerify}>
+                    Verify and create account
+                  </Button>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12 }}>
+                    <Button type="link" onClick={backToForm} style={{ padding: 0 }}>Back</Button>
+                    <Button type="link" disabled={cooldown > 0} onClick={handleResend} style={{ padding: 0 }}>
+                      {cooldown > 0 ? `Resend code (${cooldown}s)` : 'Resend code'}
+                    </Button>
+                  </div>
+                </>
+              ) : ( 
               <Form form={form} layout="vertical" onFinish={handleRegister}>
                 <Form.Item name="username" label="Username"
                   rules={[{ required: true, message: 'Enter username' },
@@ -80,7 +140,7 @@ export default function Register(){
 
                 <Form.Item>
                     <Button type="primary" htmlType="submit" loading={loading} block size="large">
-                      Register
+                      { isAdmin ? 'Register' : 'Send verification code'}
                     </Button>
                 </Form.Item>
 
@@ -90,6 +150,7 @@ export default function Register(){
                     </div>
                 )}
               </Form>
+              )}
             </Card>
         </div>
     );
