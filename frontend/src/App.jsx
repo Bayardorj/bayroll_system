@@ -17,12 +17,19 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import Account from './pages/Account';
 import Calendar from './pages/Calendar';
+import { useAuth } from './hooks/useAuth'; 
 
 // Guard: redirect to login if no token
 function PrivateRoute({ children }) {
   return localStorage.getItem('token')
     ? children
     : <Navigate to="/login" replace />;
+}
+
+// Guard: pages for admin
+function AdminRoute({ children }) {
+  const { isAdmin } = useAuth();
+  return isAdmin ? children : <Navigate to="/dashboard" replace />;
 }
 
 const queryClient = new QueryClient();
@@ -50,8 +57,8 @@ function App() {
             <Route path="work-sessions" element={<WorkSessions />} />
             <Route path="payroll" element={<Payroll />} />
             <Route path="calendar" element={<Calendar />} />
-            <Route path="register-user" element={<Register />} />
-            <Route path="audit-logs" element={<AuditLogs />} />
+            <Route path="register-user" element={<AdminRoute><Register /></AdminRoute>} />
+            <Route path="audit-logs" element={<AdminRoute><AuditLogs /></AdminRoute>} />
             <Route path="account" element={<Account />} />
           </Route>
         </Routes>

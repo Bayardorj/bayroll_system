@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const { Op }  = require('sequelize');
+const { adminOnly } = require('../middleware/auth');
 const dayjs   = require('dayjs');
 const utc     = require('dayjs/plugin/utc');
 dayjs.extend(utc);
@@ -141,7 +142,7 @@ router.get('/import-history', async (req, res) => {
 });
 
 // Recent audit activity 
-router.get('/recent-activity', async (req, res) => {
+router.get('/recent-activity', adminOnly, async (req, res) => {
   try {
     const logs = await AuditLog.findAll({
       order: [['changedAt', 'DESC']],

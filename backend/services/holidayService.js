@@ -43,7 +43,7 @@ async function fetchYear(year) {
 
 // set isHoliday flag
 async function setSessionHolidayFlag(date, isHoliday) {
-    await WorkSession.update({ isHoliday: isHoliday }, { where: { work_date: date } });
+    await WorkSession.update({ is_holiday: isHoliday }, { where: { work_date: date } });
 }
 
 // All holidays' date is identified

@@ -4,9 +4,11 @@ import { Row, Col, Card, Statistic, Table, Tag,
 import { TeamOutlined, ImportOutlined, TableOutlined, WarningOutlined } from '@ant-design/icons';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import { decimalToHHMM } from '../utils/timeFormat';
+import { useAuth } from '../hooks/useAuth';
 import api from '../api';
 
 dayjs.extend(utc);
@@ -66,6 +68,7 @@ function DonutChart({ data, title }) {
 }
 
 export default function Dashboard() {
+  const { isAdmin } = useAuth();
   const [hoursDates, setHoursDates] = useState([
     dayjs.utc().startOf('month'),
     dayjs.utc().endOf('month')
@@ -104,7 +107,8 @@ export default function Dashboard() {
 
   const { data: recentActivity } = useQuery({
     queryKey: ['dashboard-activity'],
-    queryFn: () => api.get('/dashboard/recent-activity').then(r => r.data)
+    queryFn: () => api.get('/dashboard/recent-activity').then(r => r.data),
+    enabled: isAdmin
   });
 
   // Prepare chart data 
@@ -363,9 +367,10 @@ export default function Dashboard() {
             />
           </Card>
         </Col>
+        {isAdmin && (
         <Col xs={24} lg={10}>
           <Card title="Recent Activity" extra={
-            <a href="/audit-logs">View all</a>
+            <Link to="/audit-logs">View all</Link>
           }>
             <Table
               rowKey="logID"
@@ -377,6 +382,7 @@ export default function Dashboard() {
             />
           </Card>
         </Col>
+        )}
       </Row>
     </div>
   );
