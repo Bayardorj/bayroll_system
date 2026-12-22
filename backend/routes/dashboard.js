@@ -5,19 +5,12 @@ const dayjs   = require('dayjs');
 const utc     = require('dayjs/plugin/utc');
 dayjs.extend(utc);
 
-const {
-  Employee, TimeLog, WorkSession,
-  AuditLog, ImportLog
-} = require('../models');
+const { Employee, TimeLog, WorkSession, AuditLog, ImportLog } = require('../models');
 
 // Stat cards 
 router.get('/stats', async (req, res) => {
   try {
-    const [
-      activeEmployees,
-      totalImports,
-      totalSessions,
-      flaggedRecords
+    const [ activeEmployees, totalImports, totalSessions, flaggedRecords
     ] = await Promise.all([
       Employee.count({ where: { status: 'active' } }),
       ImportLog.count(),
@@ -25,20 +18,14 @@ router.get('/stats', async (req, res) => {
       TimeLog.count({ where: { flag: { [Op.ne]: 'valid' } } })
     ]);
 
-    res.json({
-      activeEmployees,
-      totalImports,
-      totalSessions,
-      flaggedRecords
-    });
+    res.json({ activeEmployees, totalImports, totalSessions, flaggedRecords });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 // Flag distribution 
 router.get('/flag-distribution', async (req, res) => {
   try {
-    const flags = ['valid', 'zero_duration', 'missing_checkout',
-                   'long_shift', 'flagged'];
+    const flags = ['valid', 'zero_duration', 'missing_checkout', 'long_shift', 'flagged'];
 
     const counts = await Promise.all(
       flags.map(flag => TimeLog.count({ where: { flag } }))
@@ -75,9 +62,9 @@ router.get('/worker-registration', async (req, res) => {
     });
     const registeredIDs = new Set(employees.map(e => e.readerID));
 
-    const registered   = readerIDs.filter(id => registeredIDs.has(id)).length;
+    const registered  = readerIDs.filter(id => registeredIDs.has(id)).length;
     const unregistered = readerIDs.filter(id => !registeredIDs.has(id)).length;
-    const total        = readerIDs.length;
+    const total  = readerIDs.length;
 
     res.json({
       registered,
@@ -131,13 +118,16 @@ router.get('/hours-breakdown', async (req, res) => {
 });
 
 // Import history
-router.get('/import-history', async (req, res) => {
+const import_page_size = 10;
+router.get('/import-history', adminOnly, async (req, res) => {
   try {
-    const logs = await ImportLog.findAll({
-      order: [['importedAt', 'DESC']],
-      limit: 10
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const { rows, count } = await ImportLog.findAndCountAll({
+      order: [['importedAt', 'DESC'], ['importID', 'DESC']],
+      limit: import_page_size,
+      offset: (page - 1) * import_page_size
     });
-    res.json(logs);
+    res.json({ rows, total: count, page, pageSize: import_page_size });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 

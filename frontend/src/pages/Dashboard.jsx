@@ -3,7 +3,7 @@ import { Row, Col, Card, Statistic, Table, Tag,
   DatePicker, Typography } from 'antd';
 import { TeamOutlined, ImportOutlined, TableOutlined, WarningOutlined } from '@ant-design/icons';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
@@ -69,6 +69,7 @@ function DonutChart({ data, title }) {
 
 export default function Dashboard() {
   const { isAdmin } = useAuth();
+  const [importPage, setImportPage] = useState(1);
   const [hoursDates, setHoursDates] = useState([
     dayjs.utc().startOf('month'),
     dayjs.utc().endOf('month')
@@ -101,8 +102,10 @@ export default function Dashboard() {
   });
 
   const { data: importHistory } = useQuery({
-    queryKey: ['dashboard-imports'],
-    queryFn: () => api.get('/dashboard/import-history').then(r => r.data)
+    queryKey: ['dashboard-imports', importPage],
+    queryFn: () => api.get(`/dashboard/import-history?page=${importPage}`).then(r => r.data),
+    placeholderData: keepPreviousData, // it keeps old rows while the next page loads
+    enabled: isAdmin
   });
 
   const { data: recentActivity } = useQuery({
@@ -352,23 +355,30 @@ export default function Dashboard() {
       </Row>
 
       {/* Row 4 — Import history + Recent activity */}
+    {isAdmin && (
       <Row gutter={[16, 16]}>
-        <Col xs={24} lg={14}>
+        <Col xs={24}>
           <Card title="Import History" extra={
-            <Text type="secondary">Last 10 imports</Text>
+            <Text type="secondary">{importHistory?.total ?? 0} imports</Text>
           }>
             <Table
               rowKey="importID"
               columns={importColumns}
-              dataSource={importHistory}
-              pagination={false}
+              dataSource={importHistory?.rows}
+              pagination={{
+                current: importPage,
+                pageSize: importHistory?.pageSize || 10,
+                total: importHistory?.total || 0,
+                showSizeChanger: false,
+                onChange: setImportPage
+              }}
               size="small"
               scroll={{ x: 600 }}
             />
           </Card>
         </Col>
-        {isAdmin && (
-        <Col xs={24} lg={10}>
+        
+        <Col xs={24}>
           <Card title="Recent Activity" extra={
             <Link to="/audit-logs">View all</Link>
           }>
@@ -382,8 +392,9 @@ export default function Dashboard() {
             />
           </Card>
         </Col>
-        )}
+        
       </Row>
+    )}
     </div>
   );
 }
