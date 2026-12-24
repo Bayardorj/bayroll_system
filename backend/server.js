@@ -5,9 +5,14 @@ const sequelize = require('./config/database');
 const { authenticate, adminOnly } = require('./middleware/auth');
 
 const app = express();
-app.use(cors());
+
+app.set('trust proxy', 1);
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map(origin => origin.trim()).filter(Boolean);
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
+// used by the hosting platform to check that the service is up
+app.get('/api/health', (req, res) => res.json({ ok: true }));
 //Routes
 // public route
 app.use('/api/auth', require('./routes/auth'));
@@ -31,5 +36,17 @@ sequelize.authenticate().then(() => {
     console.log('MySQL connected');
     app.listen(process.env.PORT || 3001,
         () => console.log(`Server running on port ${process.env.PORT || 3001}`));
+
+    const shutdown = (signal) => {
+        console.log(`${signal} received, closing connections`);
+        server.close(async () => {
+            try { await sequelize.close(); } catch { /* already closed */ }
+            process.exit(0);
+        });
+        setTimeout(() => process.exit(1), 10000).unref();   // do not hang forever
+    };
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT', () => shutdown('SIGINT'));
+
 }).catch(err => console.error('DB connection failed: ', err));
 

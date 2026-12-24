@@ -18,7 +18,48 @@ const escapeHtml = (text) => String(text)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+function parseSender(value) {
+    let text = String(value || '').trim();
+    if (/^".*"$/.test(text) && !/^".*"\s*<.*>$/.test(text)) text = text.slice(1, -1).trim();
+    const match = text.match(/^(.*?)\s*<([^>]+)>$/);
+    return match
+        ? { name: match[1].replace(/^"|"$/g, '').trim() || undefined, email: match[2].trim() }
+        : { email: text };
+}
+
+async function sendWithBrevo({ to, subject, text, html }) {
+    const sender = parseSender(process.env.MAIL_FROM || process.env.SMTP_USER);
+    if (!sender.email) throw new Error('MAIL_FROM is empty');
+
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+            accept: 'application/json',
+              'content-type': 'application/json',
+              'api-key': process.env.BREVO_API_KEY
+        },
+        body: JSON.stringify({
+            sender,
+            to: [{ email: to }],
+            subject,
+            textContent: text,
+            htmlContent: html
+        }),
+        signal: AbortSignal.timeout(10000)
+    });
+
+    if (!response.ok) {
+        let reason = '';
+        try { reason = (await response.json()).message || ''; } catch {}
+        throw new Error(`Brevo answered ${response.status}${reason ? `: ${reason}` : ''}`);
+    }
+}
+
 async function sendMail({ to, subject, text, html }){
+
+    if(process.env.BREVO_API_KEY) {
+        return sendWithBrevo({ to, subject, text, html });
+    }
     // if no mail server configured, the message will printed to terminal
     if(!process.env.SMTP_HOST){
         console.log(`\n[mail not sent, SMTP_HOST is empty]\nTo: ${to}\nSubject: ${subject}\n\n${text}\n`);
