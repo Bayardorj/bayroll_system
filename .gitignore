@@ -1,7 +1,7 @@
 # Backend environment variables
 backend/.env
 backend/.env.*
-!backend/.env.example
+
 
 # Frontend environment variables
 frontend/.env
