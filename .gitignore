@@ -1,6 +1,6 @@
 # Backend environment variables
 backend/.env
-backend/.env.*
+
 
 
 # Frontend environment variables
