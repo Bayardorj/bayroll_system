@@ -1,5 +1,5 @@
 # Project Title: DEVELOPMENT OF AN AUTOMATED EMPLOYEE WORKING TIME ACCOUNTING AND ANALYSIS SYSTEM
-
+---
 Bachelor Thesis Project - VILNIUS UNIVERSITY SIAULIAI ACADEMY
 Author: D.Bayardorj
 Supervisor: Asist. dr. Donatas Dervinis
@@ -115,7 +115,7 @@ The schema contains the tables for users, password reset tokens, email verificat
 
 ### 3. Configure the environment
 
-Create `backend/.env` from the variables in [Configuration](#configuration). Create `frontend/.env` if the backend is not at `http://localhost:3001/api`:
+Create `backend/.env` from the variables in `backend/.env.example`. Create `frontend/.env` if the backend is not at `http://localhost:3001/api`:
 
 ```
 VITE_API_URL=http://localhost:3001/api
