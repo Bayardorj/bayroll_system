@@ -28,7 +28,24 @@ own data effectively.
 - Responsive layout: a slide-in menu on phones, and tables that scroll sideways with the action buttons pinned.
 
 ---
+## Roles and permissions
 
+| Capability | Admin | User |
+|---|---|---|
+| View dashboard, employees, schedules, time logs, work sessions, payroll, calendar | Yes | Yes |
+| Create, edit and delete data (employees, rules, schedules, holidays, sessions) | Yes | No |
+| Import time logs | Yes | No |
+| Import history and recent activity on the dashboard | Yes | No |
+| Audit log | Yes | No |
+| Register users with a chosen role | Yes | No |
+| Manage own account (email, password, delete account) | Yes | Yes |
+
+Authorization is enforced by the API, not only by the interface. The last remaining admin cannot delete their own account.
+---
+## Notice
+
+To ensure secure and consistent system operation, self-registration is limited to standard user accounts. If you would like to explore the system's full functionality with administrative privileges, please contact me at bayardorj0430@gmail.com to request administrator credentials. I will do my best to respond as promptly as possible.
+---
 ## Tech stack
 
 | Layer | Technology |
@@ -129,21 +146,6 @@ npm run dev             # http://localhost:5173
 
 When no email provider is configured, emails (verification codes and reset links) are printed in the backend terminal.
 
----
-
-## Roles and permissions
-
-| Capability | Admin | User |
-|---|---|---|
-| View dashboard, employees, schedules, time logs, work sessions, payroll, calendar | Yes | Yes |
-| Create, edit and delete data (employees, rules, schedules, holidays, sessions) | Yes | No |
-| Import time logs | Yes | No |
-| Import history and recent activity on the dashboard | Yes | No |
-| Audit log | Yes | No |
-| Register users with a chosen role | Yes | No |
-| Manage own account (email, password, delete account) | Yes | Yes |
-
-Authorization is enforced by the API, not only by the interface. The last remaining admin cannot delete their own account.
 ---
 ## Testing
 
