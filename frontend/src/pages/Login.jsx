@@ -1,13 +1,27 @@
-import { Form, Input, Button, Card, message } from 'antd';
+import { Form, Input, Button, Card, message, Alert } from 'antd';
 import { UserOutlined, LockOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function Login(){
     const [form] = Form.useForm();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
+    const [waking, setWaking] = useState(false);
+
+    useEffect(() => {
+      let active = true;
+      const timer = setTimeout(() => { if (active) setWaking(true); }, 2000);
+      api.get('/health', { timeout: 120000 })
+        .catch(() => {})
+        .finally(() => { 
+          clearTimeout(timer);
+          if (active) setWaking(false);
+        });
+      return () => { active = false; clearTimeout(timer); };
+
+    }, []);
 
     const handleLogin = async (values) => {
         setLoading(true);
@@ -29,14 +43,19 @@ export default function Login(){
         <div style={{
             minHeight: '100vh', display: 'flex',
             alignItems: 'center', justifyContent: 'center',
-            background: '#f0f2f5'
+            background: '#f0f2f5', padding: 16
         }}>
-          <Card style={{ width: 380, borderRadius: 12 }}
+          <Card style={{ width: 380, maxWidth: '100%', borderRadius: 12 }}
             title={
                 <div style={{ textAlign: 'center', fontSize: 20, fontWeight: 700 }}>
                     BayRoll System
                 </div>
             }>
+            {waking && (
+              <Alert type="info" showIcon style={{ marginBottom: 16 }}
+                message="Starting the server"
+                description="The server was idle and is waking up. This can take up to a minute. You can already enter your details. " />
+            )}
             <Form form={form} layout="vertical" onFinish={handleLogin}>
                 <Form.Item name="username" label="Username"
                   rules={[{ required: true, message: 'Enter username' }]}>
