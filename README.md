@@ -1,4 +1,10 @@
 # Project Title: DEVELOPMENT OF AN AUTOMATED EMPLOYEE WORKING TIME ACCOUNTING AND ANALYSIS SYSTEM
+
+Bachelor Thesis Project - VILNIUS UNIVERSITY SIAULIAI ACADEMY
+Author: D.Bayardorj
+Supervisor: Asist. dr. Donatas Dervinis
+--- 
+## Overview
 The project concentrates on automating employee working time accounting and analysis
 systems. Its main goal was to develop an efficient software solution that offers users to utilize a unified system for time accounting and payroll calculation, and manage and analyse their
 own data effectively.
@@ -6,7 +12,6 @@ own data effectively.
 ---
 
 ## Features
-
 **Time and payroll**
 - Import time-card logs from Excel files, with row-level checks for duplicates, overlaps and missing check-ins.
 - Automatic work sessions: sessions are split at midnight, with regular, overtime, weekly overtime, night and holiday hours.
@@ -185,3 +190,5 @@ Run the end-to-end tests against a local test database only. They reset data.
 - Self-service deletion anonymizes the account: the username and email become free, the account can no longer log in, and records it created, such as audit entries, are kept.
 
 ---
+## License
+This project is part of a Bachelor's thesis and is provided for educational purposes.
