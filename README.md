@@ -1,8 +1,7 @@
 # Project Title: DEVELOPMENT OF AN AUTOMATED EMPLOYEE WORKING TIME ACCOUNTING AND ANALYSIS SYSTEM
----
 Bachelor Thesis Project - VILNIUS UNIVERSITY SIAULIAI ACADEMY
-Author: D.Bayardorj
-Supervisor: Asist. dr. Donatas Dervinis
+- Author: D.Bayardorj
+- Supervisor: Asist. dr. Donatas Dervinis
 --- 
 ## Overview
 The project concentrates on automating employee working time accounting and analysis
