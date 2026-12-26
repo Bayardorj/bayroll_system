@@ -40,11 +40,11 @@ own data effectively.
 | Register users with a chosen role | Yes | No |
 | Manage own account (email, password, delete account) | Yes | Yes |
 
-Authorization is enforced by the API, not only by the interface. The last remaining admin cannot delete their own account.
+- Authorization is enforced by the API, not only by the interface. The last remaining admin cannot delete their own account.
 ---
 ## Notice
 
-To ensure secure and consistent system operation, self-registration is limited to standard user accounts. If you would like to explore the system's full functionality with administrative privileges, please contact me at bayardorj0430@gmail.com to request administrator credentials. I will do my best to respond as promptly as possible.
+- To ensure secure and consistent system operation, self-registration is limited to standard user accounts. If you would like to explore the system's full functionality with administrative privileges, please contact me at bayardorj0430@gmail.com to request administrator credentials. I will do my best to respond as promptly as possible.
 ---
 ## Tech stack
 
