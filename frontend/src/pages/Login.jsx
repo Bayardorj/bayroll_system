@@ -33,7 +33,8 @@ export default function Login(){
             message.success(`Welcome, ${res.data.username}`);
             navigate('/dashboard');
         } catch (err) {
-            message.error(err.response?.data?.error || 'Login failed');
+            message.error(err.response?.data?.error ||
+              (err.response ?  'Login failed' : 'Cannot reach the server. Wait a moment and try again.'));
         } finally {
             setLoading(false);
         }
